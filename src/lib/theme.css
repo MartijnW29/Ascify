@@ -1,0 +1,135 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* Arctic Alarm (default theme). Red is reserved for recording and live. */
+:root,
+[data-theme='arctic'] {
+  --bg: #020a14;
+  --panel: #061322;
+  --panel-2: #0a1b2e;
+  --line: #123a5e;
+  --line-strong: #1d5584;
+  --text: #dff3ff;
+  --text-dim: #dff3ffaa;
+  --text-faint: #dff3ff66;
+  --accent: #7fdcff;
+  --accent-2: #c8f1ff;
+  --accent-soft: #7fdcff1f;
+  --live: #ff2a40;
+  --glow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent);
+  --glow-live: 0 0 8px color-mix(in srgb, var(--live) 60%, transparent);
+}
+
+[data-theme='red'] {
+  --bg: #0a0000;
+  --panel: #140202;
+  --panel-2: #1d0505;
+  --line: #4a0a0a;
+  --line-strong: #6e1212;
+  --text: #ffe5e5;
+  --text-dim: #ffe5e5aa;
+  --text-faint: #ffe5e566;
+  --accent: #ff1f3d;
+  --accent-2: #ffffff;
+  --accent-soft: #ff1f3d1f;
+  --live: #ffffff;
+}
+
+[data-theme='ice'] {
+  --bg: #030812;
+  --panel: #07101f;
+  --panel-2: #0b172b;
+  --line: #12305a;
+  --line-strong: #1c4a85;
+  --text: #e6f4ff;
+  --text-dim: #e6f4ffaa;
+  --text-faint: #e6f4ff66;
+  --accent: #4cc9ff;
+  --accent-2: #ffffff;
+  --accent-soft: #4cc9ff1f;
+  --live: #4cc9ff;
+}
+
+[data-theme='fire-ice'] {
+  --bg: #04070f;
+  --panel: #08101d;
+  --panel-2: #0c1728;
+  --line: #1a2c4a;
+  --line-strong: #27436e;
+  --text: #e6f4ff;
+  --text-dim: #e6f4ffaa;
+  --text-faint: #e6f4ff66;
+  --accent: #4cc9ff;
+  --accent-2: #ff1f3d;
+  --accent-soft: #4cc9ff1f;
+  --live: #ff1f3d;
+}
+
+:root {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', Consolas, monospace;
+  --radius: 4px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 160ms;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 5px 11px;
+  cursor: pointer;
+  transition:
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+button:hover {
+  border-color: var(--accent);
+  box-shadow: var(--glow);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 4px;
+}

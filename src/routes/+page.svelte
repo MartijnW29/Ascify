@@ -1,0 +1,388 @@
+<script lang="ts">
+  import '$lib/theme.css';
+  import { onMount } from 'svelte';
+  import TitleBar from '$lib/TitleBar.svelte';
+  import Panel from '$lib/Panel.svelte';
+  import { t, i18n } from '$lib/i18n.svelte';
+  import { settings, activeChars, persist, FONTS } from '$lib/settings.svelte';
+  import { AsciiRenderer, sortByDensity, type RenderOptions } from '$lib/renderer';
+
+  let canvas: HTMLCanvasElement;
+  let renderer = $state.raw<AsciiRenderer>();
+  let error = $state('');
+  let fps = $state(0);
+  let grid = $state({ cols: 0, rows: 0 });
+  let cameras = $state<MediaDeviceInfo[]>([]);
+  let copied = $state(false);
+  let dragging = $state(false);
+
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.loop = true;
+  let image = $state.raw<HTMLImageElement | null>(null);
+  let imageDirty = false;
+  let stream: MediaStream | null = null;
+  let videoUrl = $state('');
+  let fileInput: HTMLInputElement;
+
+  const fontCss = $derived(FONTS.find((f) => f.id === settings.font)?.css ?? 'monospace');
+
+  // Glyphs: ramp (dark to bright) or the unique characters of the user's text.
+  $effect(() => {
+    if (!renderer) return;
+    const chars = activeChars(settings);
+    const font = fontCss;
+    document.fonts.load(`48px ${font}`).then(() => {
+      if (!renderer) return;
+      if (settings.charset === 'text') {
+        renderer.setText(chars);
+        renderer.setGlyphs([...new Set(chars.replace(/\s+/g, ' '))].join(''), font);
+      } else if (settings.charset === 'custom' && settings.sortByDensity) {
+        renderer.setGlyphs(sortByDensity(chars, font), font);
+      } else {
+        renderer.setGlyphs(chars, font);
+      }
+    });
+  });
+
+  $effect(() => {
+    document.documentElement.dataset.theme = settings.appTheme;
+    document.documentElement.lang = i18n.lang;
+  });
+
+  // Start or stop the camera when the source or chosen device changes.
+  $effect(() => {
+    const src = settings.source;
+    const id = settings.cameraId;
+    if (src === 'camera') startCamera(id);
+    else stopCamera();
+    if (src === 'video' && videoUrl) {
+      video.srcObject = null;
+      video.src = videoUrl;
+      video.play().catch(() => {});
+    }
+    error = '';
+  });
+
+  async function startCamera(deviceId: string) {
+    stopCamera();
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          deviceId: deviceId ? { exact: deviceId } : undefined,
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 60 }
+        },
+        audio: false
+      });
+      video.removeAttribute('src');
+      video.srcObject = stream;
+      await video.play();
+      const all = await navigator.mediaDevices.enumerateDevices();
+      cameras = all.filter((d) => d.kind === 'videoinput');
+      if (!settings.cameraId) {
+        settings.cameraId = stream.getVideoTracks()[0]?.getSettings().deviceId ?? '';
+        persist();
+      }
+    } catch (e) {
+      console.error(e);
+      error = t('noCamera');
+    }
+  }
+
+  function stopCamera() {
+    stream?.getTracks().forEach((tr) => tr.stop());
+    stream = null;
+    if (video.srcObject) video.srcObject = null;
+  }
+
+  function openFile(file: File) {
+    const url = URL.createObjectURL(file);
+    if (file.type.startsWith('video/')) {
+      if (videoUrl) URL.revokeObjectURL(videoUrl);
+      videoUrl = url;
+      settings.source = 'video';
+      video.srcObject = null;
+      video.src = url;
+      video.play().catch(() => {});
+    } else if (file.type.startsWith('image/')) {
+      const img = new Image();
+      img.onload = () => {
+        image = img;
+        imageDirty = true;
+      };
+      img.src = url;
+      settings.source = 'image';
+    }
+    persist();
+  }
+
+  function pickFile() {
+    fileInput.accept = settings.source === 'video' ? 'video/*' : 'image/*';
+    fileInput.click();
+  }
+
+  function themeColors() {
+    const cs = getComputedStyle(document.documentElement);
+    return { fg: cs.getPropertyValue('--accent').trim(), fg2: cs.getPropertyValue('--accent-2').trim() };
+  }
+
+  function options(): RenderOptions {
+    const tc = settings.colorMode === 'theme' ? themeColors() : null;
+    return {
+      columns: settings.columns,
+      brightness: settings.brightness,
+      contrast: settings.contrast,
+      gamma: settings.gamma,
+      glow: settings.glow,
+      invert: settings.invert,
+      mirror: settings.mirror && settings.source === 'camera',
+      textMode: settings.charset === 'text',
+      colorMode: (['theme', 'original', 'single', 'gradient'] as const).indexOf(settings.colorMode) as 0,
+      fg: tc?.fg ?? settings.fg,
+      fg2: tc?.fg2 ?? settings.fg2,
+      bg: settings.bg
+    };
+  }
+
+  function currentDrawable() {
+    if (settings.source === 'image') return image;
+    return video.readyState >= 2 ? video : null;
+  }
+
+  function snapshot() {
+    canvas.toBlob((b) => {
+      if (!b) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = `ascify-${Date.now()}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+  }
+
+  async function copyText() {
+    const el = currentDrawable();
+    if (!el || !renderer) return;
+    await navigator.clipboard.writeText(renderer.toText(el, options()));
+    copied = true;
+    setTimeout(() => (copied = false), 1500);
+  }
+
+  onMount(() => {
+    try {
+      renderer = new AsciiRenderer(canvas);
+    } catch (e) {
+      error = String(e);
+      return;
+    }
+    let raf = 0;
+    let frames = 0;
+    let last = performance.now();
+    let lastSource = '';
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      const src = settings.source;
+      if (src !== lastSource) {
+        lastSource = src;
+        imageDirty = true;
+      }
+      if (src === 'image') {
+        if (image && imageDirty) imageDirty = !renderer!.upload(image);
+      } else if (video.readyState >= 2) {
+        renderer!.upload(video);
+      }
+      const hasInput = src === 'image' ? !!image : video.readyState >= 2;
+      renderer!.render(options(), hasInput);
+      grid = renderer!.grid;
+      frames++;
+      const now = performance.now();
+      if (now - last >= 500) {
+        fps = Math.round((frames * 1000) / (now - last));
+        frames = 0;
+        last = now;
+      }
+    };
+    loop();
+    return () => {
+      cancelAnimationFrame(raf);
+      stopCamera();
+    };
+  });
+
+  const needsFile = $derived(
+    (settings.source === 'image' && !image) || (settings.source === 'video' && !videoUrl)
+  );
+</script>
+
+<div class="app">
+  <TitleBar onexport={snapshot} />
+
+  <div class="main">
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+      class="stage"
+      class:dragging
+      ondragover={(e) => {
+        e.preventDefault();
+        dragging = true;
+      }}
+      ondragleave={() => (dragging = false)}
+      ondrop={(e) => {
+        e.preventDefault();
+        dragging = false;
+        const f = e.dataTransfer?.files[0];
+        if (f) openFile(f);
+      }}
+    >
+      <canvas bind:this={canvas}></canvas>
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+      <span class="hud mono">
+        {settings.source === 'camera' ? 'CAM 01' : settings.source === 'image' ? 'IMG' : 'VID'}
+        {#if grid.cols > 1}· {grid.cols}×{grid.rows}{/if}
+      </span>
+
+      {#if error}
+        <div class="empty"><p>{error}</p></div>
+      {:else if needsFile}
+        <div class="empty">
+          <button class="open" onclick={pickFile}>
+            {settings.source === 'video' ? t('openVideo') : t('openImage')}
+          </button>
+          <p>{t('dropHere')}</p>
+        </div>
+      {:else if settings.source !== 'camera'}
+        <button class="reopen" onclick={pickFile}>
+          {settings.source === 'video' ? t('openVideo') : t('openImage')}
+        </button>
+      {/if}
+    </div>
+
+    <Panel {cameras} onsnapshot={snapshot} oncopy={copyText} {copied} />
+  </div>
+
+  <footer class="mono">
+    <span class="cam"><span class="dot"></span>{t('camOff')}</span>
+    <span>{grid.cols > 1 ? `${grid.cols}×${grid.rows} ${t('chars')}` : '—'}</span>
+    <span class="push">{fps} FPS</span>
+    <span>{i18n.lang.toUpperCase()}</span>
+  </footer>
+
+  <input
+    bind:this={fileInput}
+    type="file"
+    hidden
+    onchange={(e) => {
+      const f = e.currentTarget.files?.[0];
+      if (f) openFile(f);
+      e.currentTarget.value = '';
+    }}
+  />
+</div>
+
+<style>
+  .app {
+    height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+  }
+  .main {
+    display: flex;
+    min-height: 0;
+  }
+  .stage {
+    flex: 1;
+    position: relative;
+    min-width: 0;
+    transition: box-shadow var(--dur) var(--ease);
+  }
+  .stage.dragging {
+    box-shadow: inset 0 0 0 1px var(--accent), inset 0 0 40px var(--accent-soft);
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .corner {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-color: var(--accent);
+    opacity: 0.8;
+    pointer-events: none;
+  }
+  .tl { top: 14px; left: 14px; border-top: 1px solid; border-left: 1px solid; }
+  .tr { top: 14px; right: 14px; border-top: 1px solid; border-right: 1px solid; }
+  .bl { bottom: 14px; left: 14px; border-bottom: 1px solid; border-left: 1px solid; }
+  .br { bottom: 14px; right: 14px; border-bottom: 1px solid; border-right: 1px solid; }
+  .hud {
+    position: absolute;
+    top: 16px;
+    left: 40px;
+    font-size: 11px;
+    color: color-mix(in srgb, var(--accent) 65%, transparent);
+    letter-spacing: 1px;
+    pointer-events: none;
+  }
+  .empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text-faint);
+    text-align: center;
+    padding: 2rem;
+  }
+  .open {
+    padding: 9px 20px;
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .reopen {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: color-mix(in srgb, var(--panel) 85%, transparent);
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease);
+  }
+  .stage:hover .reopen {
+    opacity: 1;
+  }
+  footer {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 0 14px;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    font-size: 11px;
+    color: var(--text-faint);
+  }
+  .cam {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid var(--text-faint);
+  }
+  .push {
+    margin-left: auto;
+  }
+</style>

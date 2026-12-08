@@ -1,0 +1,95 @@
+export type Source = 'camera' | 'image' | 'video';
+export type CharsetId = 'classic' | 'detailed' | 'blocks' | 'text' | 'custom';
+export type ColorMode = 'theme' | 'original' | 'single' | 'gradient';
+export type AppTheme = 'arctic' | 'red' | 'ice' | 'fire-ice';
+
+export const CHARSETS: Record<Exclude<CharsetId, 'text' | 'custom'>, string> = {
+  classic: ' .:-=+*#%@',
+  detailed: ' .\'`^",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$',
+  blocks: ' ░▒▓█'
+};
+
+export const FONTS = [
+  { id: 'jetbrains', label: 'JetBrains Mono', css: "'JetBrains Mono Variable'" },
+  { id: 'consolas', label: 'Consolas', css: 'Consolas' },
+  { id: 'courier', label: 'Courier New', css: "'Courier New'" },
+  { id: 'cascadia', label: 'Cascadia Mono', css: "'Cascadia Mono'" }
+] as const;
+
+export interface Settings {
+  source: Source;
+  columns: number;
+  brightness: number;
+  contrast: number;
+  gamma: number;
+  glow: number;
+  invert: boolean;
+  mirror: boolean;
+  charset: CharsetId;
+  customChars: string;
+  sortByDensity: boolean;
+  text: string;
+  font: string;
+  colorMode: ColorMode;
+  fg: string;
+  fg2: string;
+  bg: string;
+  appTheme: AppTheme;
+  cameraId: string;
+  groups: Record<string, boolean>;
+}
+
+export const DEFAULTS: Settings = {
+  source: 'camera',
+  columns: 140,
+  brightness: 0,
+  contrast: 1.2,
+  gamma: 1,
+  glow: 0.6,
+  invert: false,
+  mirror: true,
+  charset: 'classic',
+  customChars: ' .oO@',
+  sortByDensity: true,
+  text: 'ASCIFY ',
+  font: 'jetbrains',
+  colorMode: 'theme',
+  fg: '#7fdcff',
+  fg2: '#c8f1ff',
+  bg: '#020a14',
+  appTheme: 'arctic',
+  cameraId: '',
+  groups: { render: true, characters: true, color: false, output: false, app: false }
+};
+
+const KEY = 'ascify.settings.v1';
+
+function load(): Settings {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+  } catch {
+    /* corrupt storage: fall back to defaults */
+  }
+  return structuredClone(DEFAULTS);
+}
+
+export const settings = $state<Settings>(load());
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+export function persist() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => localStorage.setItem(KEY, JSON.stringify(settings)), 200);
+}
+
+export function resetSettings() {
+  const keep = { source: settings.source, cameraId: settings.cameraId, appTheme: settings.appTheme };
+  Object.assign(settings, structuredClone(DEFAULTS), keep);
+}
+
+/** The characters the renderer draws, dark to bright. */
+export function activeChars(s: Settings): string {
+  if (s.charset === 'custom') return s.customChars.length ? s.customChars : ' ';
+  if (s.charset === 'text') return s.text;
+  return CHARSETS[s.charset];
+}

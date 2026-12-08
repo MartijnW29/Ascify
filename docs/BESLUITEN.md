@@ -1,0 +1,37 @@
+# Ascify: besluiten
+
+Alles wat samen is besloten, met datum. Nieuwe keuzes komen onderaan.
+
+## 08-12-2026
+
+**Wat het is:** een geavanceerde ASCII-art maker voor afbeeldingen, video's en live camerabeeld.
+
+**Platform:** desktop-app voor Windows, gebouwd met Tauri (Rust-kern + web-UI).
+
+**Teams/virtuele camera:** meteen een eigen Windows 11-camera ("Ascify Camera"), zonder OBS.
+
+**Functies (gekozen):**
+- Bronnen: afbeelding, video, camera
+- Instellingen: kleur/zwart-wit, grootte, contrast en meer
+- Eigen tekens en lettertypes
+- Tekst-modus: eigen tekst of woordenlijst vormt het beeld
+- Extra tekenstijlen: braille, blokjes, emoji, randdetectie, dithering
+- Export: PNG, GIF, MP4, tekst, HTML
+- Presets
+- Opnemen
+
+**Taal van de app:** Engels en Nederlands, wisselbaar.
+
+**Stijl:** "Arctisch alarm": ijsblauwe interface (#7fdcff / #c8f1ff op #020a14), rood (#ff2a40) alleen voor opnemen en live, neon-gloed, HUD-hoekjes.
+- Extra wisselbare thema's uit de rood/ijs-reeks (o.a. Rood alarm puur, IJs-neon puur, Vuur en ijs).
+- Lettertype: mix, een strak sans-lettertype voor tekst, monospace voor getallen, labels en tekens.
+
+**Hoofdscherm:** groot beeld in het midden, instellingenpaneel rechts met inklapbare groepen (Render, Characters, Color, Output), bovenbalk met bron-schakelaar (Camera/Image/Video), Presets, Export en REC, statusbalk onderin (virtual cam, kolommen x rijen, FPS, taal).
+- Eigen titelbalk (geen Windows-rand).
+- Subtiele animaties: zachte gloed bij hover, vloeiende overgangen, knipperende REC-stip.
+
+**Techniek:** Tauri + Svelte, ASCII-weergave via de GPU (WebGL), voor 60 fps met gloed.
+
+**Versie 1:** camera + afbeelding live met de kerninstellingen. Daarna de virtuele camera, daarna de rest.
+
+**Werkwijze:** bij elke stap worden alle vragen gesteld. Er wordt nooit gepusht zonder te vragen.
