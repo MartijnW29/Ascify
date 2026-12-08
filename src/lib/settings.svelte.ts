@@ -30,6 +30,8 @@ export interface Settings {
   charset: CharsetId;
   customChars: string;
   sortByDensity: boolean;
+  /** Glyphs stretched over the whole cell, no gaps between characters. */
+  fill: boolean;
   text: string;
   font: string;
   colorMode: ColorMode;
@@ -59,6 +61,7 @@ export const DEFAULTS: Settings = {
   charset: 'classic',
   customChars: ' .oO@',
   sortByDensity: true,
+  fill: false,
   text: 'ASCIFY ',
   font: 'plex',
   version: 2,
@@ -86,6 +89,7 @@ function load(): Settings {
       // v2 (08-12): the default glyph font moved from JetBrains Mono to IBM Plex Mono.
       if ((saved.version ?? 1) < 2 && saved.font === 'jetbrains') saved.font = 'plex';
       saved.version = DEFAULTS.version;
+      if (!['classic', 'detailed', 'blocks', 'text', 'custom'].includes(saved.charset)) delete saved.charset;
       return { ...DEFAULTS, ...saved };
     }
   } catch {

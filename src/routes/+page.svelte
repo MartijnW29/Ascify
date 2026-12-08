@@ -44,16 +44,17 @@
     const font = fontCss;
     const charset = settings.charset;
     const sorted = settings.sortByDensity;
+    const fill = settings.fill;
     document.fonts.load(`48px ${font}`).then(() => {
       for (const r of [renderer, vcamRenderer, exportRenderer]) {
         if (!r) continue;
         if (charset === 'text') {
           r.setText(chars);
-          r.setGlyphs([...new Set(chars.replace(/\s+/g, ' '))].join(''), font);
+          r.setGlyphs([...new Set(chars.replace(/\s+/g, ' '))].join(''), font, fill);
         } else if (charset === 'custom' && sorted) {
-          r.setGlyphs(sortByDensity(chars, font), font);
+          r.setGlyphs(sortByDensity(chars, font), font, fill);
         } else {
-          r.setGlyphs(chars, font);
+          r.setGlyphs(chars, font, fill);
         }
       }
     });
@@ -211,6 +212,7 @@
       invert: settings.invert,
       mirror: settings.mirror && settings.source === 'camera',
       textMode: settings.charset === 'text',
+      fill: settings.fill,
       colorMode: (['theme', 'original', 'single', 'gradient'] as const).indexOf(settings.colorMode) as 0,
       fg: tc?.fg ?? settings.fg,
       fg2: tc?.fg2 ?? settings.fg2,

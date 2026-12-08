@@ -71,3 +71,9 @@ Alles wat samen is besloten, met datum. Nieuwe keuzes komen onderaan.
 - Ascify's eigen "Ascify Camera" staat niet in de lijst, anders leest de app zichzelf in.
 - Camera in- of uitgeplugd: de lijst werkt zich bij; valt de gekozen camera weg, dan pakt Ascify een andere.
 - Camera bezet door een andere app: melding met die uitleg, en je kunt een andere invoer kiezen.
+## Mooiere tekens en meer kolommen (08-12)
+
+- Kolommen gaan tot 1500 (was 400). Martijn wilde er minimaal 1000.
+- Tekens staan elk in een eigen laag van een texture-array, met mipmaps, en worden op 64px getekend. Daardoor blijven kleine tekens bij veel kolommen rustig (geen flikkeren of moiré) en zijn ze scherp in een 4×-export.
+- Nieuwe schakelaar "Cellen vullen". Alle tekens krijgen één gezamenlijke schaal, berekend uit de vereniging van hun inktvakken. Letters raken elkaar dan, zonder gaten. Er wordt niet per teken uitgerekt: daarmee werden `.` en `-` volle blokjes, en Martijn wil letters, geen pixels.
+- Braille is geprobeerd en weer weggehaald: "dit is gewoon pixels, lelijk, houd het bij letters".

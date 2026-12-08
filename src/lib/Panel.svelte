@@ -73,7 +73,7 @@
     {/if}
 
     <Group title={t('render')} bind:open={settings.groups.render}>
-      <Slider label={t('columns')} bind:value={settings.columns} min={40} max={400} onchange={persist} />
+      <Slider label={t('columns')} bind:value={settings.columns} min={40} max={1500} onchange={persist} />
       <Slider
         label={t('brightness')}
         bind:value={settings.brightness}
@@ -130,6 +130,8 @@
           <small>{t('textHint')}</small>
         </label>
       {/if}
+      <Toggle label={t('fill')} bind:checked={settings.fill} onchange={persist} />
+      {#if settings.fill}<small class="hint">{t('fillHint')}</small>{/if}
       <label class="field">
         <span>{t('font')}</span>
         <select bind:value={settings.font} onchange={persist}>

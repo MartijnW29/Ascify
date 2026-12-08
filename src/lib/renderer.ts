@@ -17,6 +17,8 @@ export interface RenderOptions {
   invert: boolean;
   mirror: boolean;
   textMode: boolean;
+  /** Glyphs stretched to fill the whole cell: no gaps between characters. */
+  fill: boolean;
   colorMode: ColorModeId;
   fg: string;
   fg2: string;
@@ -42,19 +44,26 @@ void main() {
 const FRAG = `#version 300 es
 precision highp float;
 precision highp usampler2D;
+precision highp sampler2DArray;
 uniform sampler2D uSrc;
-uniform sampler2D uAtlas;
-uniform sampler2D uGlowAtlas;
+uniform sampler2DArray uAtlas;
+uniform sampler2DArray uGlowAtlas;
 uniform usampler2D uIdx;
 uniform vec2 uGrid;
+uniform float uLod;
 uniform float uN;
-uniform vec2 uAtlasGrid;
 uniform float uBright, uContrast, uGamma, uGlow;
 uniform bool uInvert, uMirror, uTextMode;
 uniform int uColorMode;
 uniform vec3 uFg, uFg2, uBg;
 in vec2 vUv;
 out vec4 outColor;
+
+float tone(float raw) {
+  float l = clamp((raw - 0.5) * uContrast + 0.5 + uBright, 0.0, 1.0);
+  l = pow(l, 1.0 / uGamma);
+  return uInvert ? 1.0 - l : l;
+}
 
 void main() {
   vec2 g = vUv * uGrid;
@@ -71,9 +80,7 @@ void main() {
   c *= 0.25;
 
   float raw = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  float l = clamp((raw - 0.5) * uContrast + 0.5 + uBright, 0.0, 1.0);
-  l = pow(l, 1.0 / uGamma);
-  if (uInvert) l = 1.0 - l;
+  float l = tone(raw);
 
   float idx;
   float intensity = 1.0;
@@ -83,11 +90,9 @@ void main() {
   } else {
     idx = floor(l * (uN - 1.0) + 0.5);
   }
-
-  vec2 a = vec2(mod(idx, uAtlasGrid.x), floor(idx / uAtlasGrid.x));
-  vec2 auv = (a + local) / uAtlasGrid;
-  float ink = texture(uAtlas, auv).a;
-  float halo = texture(uGlowAtlas, auv).a;
+  // Explicit level: the cell edges would make automatic mip selection jump.
+  float ink = textureLod(uAtlas, vec3(local, idx), uLod).a;
+  float halo = textureLod(uGlowAtlas, vec3(local, idx), uLod).a;
 
   vec3 col;
   if (uColorMode == 0) col = mix(uFg, uFg2, l);
@@ -141,8 +146,9 @@ export class AsciiRenderer {
 
   private glyphs = ' ';
   private fontCss = 'monospace';
-  private atlasCols = 1;
-  private atlasRows = 1;
+  private fill = false;
+  /** Pixel size of one glyph in the atlas. */
+  private glyphPx = { w: 1, h: 1 };
   private cellAspect = 0.6; // width / height of one character cell
   private glyphIndex = new Map<string, number>();
   private text = '';
@@ -161,8 +167,9 @@ export class AsciiRenderer {
     this.prog = this.link();
     gl.useProgram(this.prog);
     for (const n of [
-      'uSrc', 'uAtlas', 'uGlowAtlas', 'uIdx', 'uGrid', 'uN', 'uAtlasGrid', 'uBright', 'uContrast',
-      'uGamma', 'uGlow', 'uInvert', 'uMirror', 'uTextMode', 'uColorMode', 'uFg', 'uFg2', 'uBg'
+      'uSrc', 'uAtlas', 'uGlowAtlas', 'uIdx', 'uGrid', 'uLod', 'uN', 'uBright', 'uContrast',
+      'uGamma', 'uGlow', 'uInvert', 'uMirror', 'uTextMode', 'uColorMode', 'uFg', 'uFg2',
+      'uBg'
     ])
       this.u[n] = gl.getUniformLocation(this.prog, n);
 
@@ -174,8 +181,8 @@ export class AsciiRenderer {
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
     this.srcTex = this.tex(gl.LINEAR);
-    this.atlasTex = this.tex(gl.LINEAR);
-    this.glowTex = this.tex(gl.LINEAR);
+    this.atlasTex = this.arrayTex();
+    this.glowTex = this.arrayTex();
     this.idxTex = this.tex(gl.NEAREST);
     gl.uniform1i(this.u.uSrc, 0);
     gl.uniform1i(this.u.uAtlas, 1);
@@ -212,51 +219,114 @@ export class AsciiRenderer {
     return t;
   }
 
+  /** One layer per glyph, with mipmaps: small cells stay smooth instead of flickering. */
+  private arrayTex(): WebGLTexture {
+    const gl = this.gl;
+    const t = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+
   /** Rebuild the glyph atlas. `chars` are ordered dark to bright (ramp) or are the text's unique chars. */
-  setGlyphs(chars: string, fontCss: string) {
-    const list = [...chars];
+  setGlyphs(chars: string, fontCss: string, fill = false) {
+    const gl = this.gl;
+    const maxLayers = gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS) as number;
+    const list = [...chars].slice(0, maxLayers);
     if (!list.length) list.push(' ');
-    const key = list.join('') + '|' + fontCss;
-    if (key === this.glyphs + '|' + this.fontCss) return;
+    const key = list.join('') + '|' + fontCss + '|' + fill;
+    if (key === this.glyphs + '|' + this.fontCss + '|' + this.fill) return;
     this.glyphs = list.join('');
     this.fontCss = fontCss;
+    this.fill = fill;
     this.glyphIndex = new Map(list.map((c, i) => [c, i]));
 
-    const fs = 48;
+    // Large glyphs: sharp in 4x exports too; mipmaps take care of small cells.
+    const fs = 64;
     const probe = document.createElement('canvas').getContext('2d')!;
     probe.font = `${fs}px ${fontCss}`;
     const cw = Math.ceil(probe.measureText('M').width);
     const ch = Math.ceil(fs * 1.25);
     this.cellAspect = cw / ch;
+    this.glyphPx = { w: cw, h: ch };
 
-    this.atlasCols = Math.min(list.length, 32);
-    this.atlasRows = Math.ceil(list.length / this.atlasCols);
-    const draw = (blur: number) => {
-      const cv = document.createElement('canvas');
-      cv.width = this.atlasCols * cw;
-      cv.height = this.atlasRows * ch;
-      const ctx = cv.getContext('2d')!;
-      ctx.font = `${fs}px ${fontCss}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#fff';
-      if (blur) ctx.filter = `blur(${blur}px)`;
-      list.forEach((c, i) => {
-        const x = (i % this.atlasCols) * cw + cw / 2;
-        const y = Math.floor(i / this.atlasCols) * ch + ch / 2 + fs * 0.04;
-        ctx.fillText(c, x, y);
-        if (blur) ctx.fillText(c, x, y);
-      });
-      return cv;
+    const ink = document.createElement('canvas');
+    ink.width = cw;
+    ink.height = ch;
+    const ictx = ink.getContext('2d')!;
+    const glow = document.createElement('canvas');
+    glow.width = cw;
+    glow.height = ch;
+    const gctx = glow.getContext('2d')!;
+
+    const alloc = (t: WebGLTexture) => {
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+      gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA, cw, ch, list.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     };
-    const gl = this.gl;
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, draw(0));
+    alloc(this.atlasTex);
     gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D, this.glowTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, draw(7));
+    alloc(this.glowTex);
+
+    // Fill: one scale for all glyphs, from the union of their ink boxes. Letters then touch
+    // their neighbours, while a dot stays a dot (no stretched blocks).
+    let box = { l: 0, r: cw, t: 0, b: ch };
+    if (fill) {
+      ictx.font = `${fs}px ${fontCss}`;
+      ictx.textAlign = 'left';
+      ictx.textBaseline = 'alphabetic';
+      let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+      for (const c of list) {
+        const m = ictx.measureText(c);
+        if (m.actualBoundingBoxLeft + m.actualBoundingBoxRight < 0.5) continue;
+        l = Math.min(l, -m.actualBoundingBoxLeft);
+        r = Math.max(r, m.actualBoundingBoxRight);
+        t = Math.min(t, -m.actualBoundingBoxAscent);
+        b = Math.max(b, m.actualBoundingBoxDescent);
+      }
+      if (r > l && b > t) box = { l, r, t, b };
+    }
+
+    list.forEach((c, i) => {
+      ictx.setTransform(1, 0, 0, 1, 0, 0);
+      ictx.clearRect(0, 0, cw, ch);
+      ictx.font = `${fs}px ${fontCss}`;
+      ictx.fillStyle = '#fff';
+      if (fill) {
+        ictx.textAlign = 'left';
+        ictx.textBaseline = 'alphabetic';
+        const sx = cw / (box.r - box.l);
+        const sy = ch / (box.b - box.t);
+        ictx.setTransform(sx, 0, 0, sy, -box.l * sx, -box.t * sy);
+        ictx.fillText(c, 0, 0);
+      } else {
+        ictx.textAlign = 'center';
+        ictx.textBaseline = 'middle';
+        ictx.fillText(c, cw / 2, ch / 2 + fs * 0.04);
+      }
+      gctx.clearRect(0, 0, cw, ch);
+      gctx.filter = 'blur(9px)';
+      gctx.drawImage(ink, 0, 0);
+      gctx.drawImage(ink, 0, 0);
+      gctx.filter = 'none';
+
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.atlasTex);
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, cw, ch, 1, gl.RGBA, gl.UNSIGNED_BYTE, ink);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.glowTex);
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, cw, ch, 1, gl.RGBA, gl.UNSIGNED_BYTE, glow);
+    });
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.atlasTex);
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.glowTex);
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     this.idxKey = '';
   }
 
@@ -341,9 +411,14 @@ export class AsciiRenderer {
     if (o.textMode) this.ensureIdx();
 
     gl.useProgram(this.prog);
+    const cellW = vw / cols;
+    const cellH = vh / rows;
     gl.uniform2f(this.u.uGrid, cols, rows);
+    gl.uniform1f(
+      this.u.uLod,
+      Math.max(0, Math.log2(Math.max(this.glyphPx.w / cellW, this.glyphPx.h / cellH)))
+    );
     gl.uniform1f(this.u.uN, [...this.glyphs].length);
-    gl.uniform2f(this.u.uAtlasGrid, this.atlasCols, this.atlasRows);
     gl.uniform1f(this.u.uBright, o.brightness);
     gl.uniform1f(this.u.uContrast, o.contrast);
     gl.uniform1f(this.u.uGamma, o.gamma);
