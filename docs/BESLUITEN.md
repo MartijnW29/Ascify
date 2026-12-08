@@ -32,7 +32,7 @@ Alles wat samen is besloten, met datum. Nieuwe keuzes komen onderaan.
 
 **Techniek:** Tauri + Svelte, ASCII-weergave via de GPU (WebGL), voor 60 fps met gloed.
 
-**Opstarten:** korte opstartanimatie (ASCIFY-logo dat in ASCII opbouwt, ~1 s).
+**Opstarten:** korte opstartanimatie (ASCIFY-logo dat in ASCII opbouwt, ~1 s), stijl "Ontcijferen" (willekeurige tekens die vastklikken, gloedflits). Speelt elke keer, overslaan met klik of toets. De andere 20 stijlen staan in `src/lib/splash/anims.ts`.
 
 **Versie 1:** camera + afbeelding live met de kerninstellingen. Daarna de virtuele camera, daarna de rest.
 

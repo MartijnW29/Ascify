@@ -300,7 +300,7 @@
   />
 </div>
 
-<!-- Startup animation; the chosen style is still open (see docs/BESLUITEN.md). -->
+<!-- Startup animation, style chosen 08-12 (see docs/BESLUITEN.md). -->
 <Splash anim="decrypt" />
 
 <style>
