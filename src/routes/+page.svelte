@@ -210,7 +210,7 @@
       gamma: settings.gamma,
       glow: settings.glow,
       invert: settings.invert,
-      mirror: settings.mirror && settings.source === 'camera',
+      mirror: settings.source === 'camera' ? settings.mirror : settings.mirrorMedia,
       textMode: settings.charset === 'text',
       fill: settings.fill,
       colorMode: (['theme', 'original', 'single', 'gradient'] as const).indexOf(settings.colorMode) as 0,

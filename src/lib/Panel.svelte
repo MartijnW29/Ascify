@@ -111,7 +111,11 @@
         onchange={persist}
       />
       <Toggle label={t('invert')} bind:checked={settings.invert} onchange={persist} />
-      <Toggle label={t('mirror')} bind:checked={settings.mirror} onchange={persist} />
+      {#if settings.source === 'camera'}
+        <Toggle label={t('mirror')} bind:checked={settings.mirror} onchange={persist} />
+      {:else}
+        <Toggle label={t('mirror')} bind:checked={settings.mirrorMedia} onchange={persist} />
+      {/if}
     </Group>
 
     <Group title={t('characters')} bind:open={settings.groups.characters}>

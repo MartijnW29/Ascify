@@ -26,7 +26,10 @@ export interface Settings {
   gamma: number;
   glow: number;
   invert: boolean;
+  /** Mirror the camera (selfie view). */
   mirror: boolean;
+  /** Flip images and videos; separate so a photo is not flipped by default. */
+  mirrorMedia: boolean;
   charset: CharsetId;
   customChars: string;
   sortByDensity: boolean;
@@ -58,6 +61,7 @@ export const DEFAULTS: Settings = {
   glow: 0,
   invert: false,
   mirror: true,
+  mirrorMedia: false,
   charset: 'detailed',
   customChars: ' .oO@',
   sortByDensity: true,
