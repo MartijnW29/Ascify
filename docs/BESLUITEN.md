@@ -97,3 +97,4 @@ Alles wat samen is besloten, met datum. Nieuwe keuzes komen onderaan.
 - Standaard is nu tekenset Gedetailleerd en kleurmodus Origineel (was Klassiek + Thema). Martijn koos dit.
 - Wie nog op de oude standaard stond, schuift mee (instellingen versie 3). Wie zelf iets anders had gekozen, houdt dat.
 - De preset Arctic blijft de oude look (Klassiek + Thema) en is dus niet meer de standaard.
+- Klik op het getal naast een schuifregelaar (bijv. Kolommen) om de waarde te typen. Enter of wegklikken zet hem, Escape annuleert. De waarde wordt binnen het bereik gehouden.

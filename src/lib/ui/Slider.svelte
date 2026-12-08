@@ -18,15 +18,59 @@
   } = $props();
 
   const pct = $derived(((value - min) / (max - min)) * 100);
+
+  let editing = $state(false);
+  let draft = $state('');
+
+  function startEdit() {
+    draft = String(value);
+    editing = true;
+  }
+
+  /** Typed value: clamped to the slider range and snapped to its step. */
+  function commit() {
+    if (!editing) return;
+    editing = false;
+    const n = Number(draft.replace(',', '.'));
+    if (!Number.isFinite(n)) return;
+    const snapped = Math.round((n - min) / step) * step + min;
+    const next = Math.min(max, Math.max(min, Number(snapped.toFixed(6))));
+    if (next !== value) {
+      value = next;
+      onchange?.();
+    }
+  }
+
+  function focus(el: HTMLInputElement) {
+    el.focus();
+    el.select();
+  }
 </script>
 
-<label class="slider">
+<div class="slider">
   <span class="row">
     <span>{label}</span>
-    <b class="mono">{format(value)}</b>
+    {#if editing}
+      <input
+        class="num mono"
+        type="text"
+        inputmode="decimal"
+        aria-label={label}
+        bind:value={draft}
+        use:focus
+        onblur={commit}
+        onkeydown={(e) => {
+          if (e.key === 'Enter') commit();
+          if (e.key === 'Escape') editing = false;
+        }}
+      />
+    {:else}
+      <button class="val mono" title="{min}–{max}" onclick={startEdit}>{format(value)}</button>
+    {/if}
   </span>
   <input
     type="range"
+    aria-label={label}
     {min}
     {max}
     {step}
@@ -34,7 +78,7 @@
     oninput={onchange}
     style="--p:{pct}%"
   />
-</label>
+</div>
 
 <style>
   .slider {
@@ -48,12 +92,34 @@
     color: var(--text-dim);
     font-size: 12px;
   }
-  b {
+  .val,
+  .num {
     font-weight: 400;
     color: var(--text);
     font-size: 11px;
+    line-height: 16px;
+    height: 18px;
+    padding: 0 5px;
+    margin: -1px -5px -1px 0;
+    border: 1px solid transparent;
+    border-radius: calc(var(--radius) - 2px);
+    background: none;
   }
-  input {
+  .val {
+    cursor: text;
+  }
+  .val:hover {
+    border-color: var(--line);
+    box-shadow: none;
+  }
+  .num {
+    width: 7ch;
+    text-align: right;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    outline: none;
+  }
+  input[type='range'] {
     -webkit-appearance: none;
     appearance: none;
     width: 100%;
