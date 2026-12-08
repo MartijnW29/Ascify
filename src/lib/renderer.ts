@@ -100,7 +100,8 @@ void main() {
   else if (uColorMode == 2) col = uFg;
   else col = mix(uFg, uFg2, suv.x);
 
-  vec3 o = uBg + col * ink * intensity + col * halo * uGlow * intensity * 0.9;
+  // Blend toward the glyph color, so dark ink also shows on a light background.
+  vec3 o = mix(uBg, col, clamp(ink * intensity, 0.0, 1.0)) + (col - uBg) * halo * uGlow * intensity * 0.9;
   outColor = vec4(clamp(o, 0.0, 1.0), 1.0);
 }`;
 
@@ -460,6 +461,7 @@ export class AsciiRenderer {
     const text = [...(this.text || ' ')];
     const fg = hexToRgb(o.fg);
     const fg2 = hexToRgb(o.fg2);
+    const bgc = hexToRgb(o.bg);
     const chars: string[] = new Array(cols * rows);
     const colors = new Uint8Array(cols * rows * 3);
     const levels = new Float32Array(cols * rows);
@@ -496,9 +498,8 @@ export class AsciiRenderer {
           c = [Math.min(1, r * s), Math.min(1, g * s), Math.min(1, b * s)];
         } else if (o.colorMode === 2) c = fg;
         else c = mix((x + 0.5) / cols);
-        colors[k * 3] = Math.round(c[0] * intensity * 255);
-        colors[k * 3 + 1] = Math.round(c[1] * intensity * 255);
-        colors[k * 3 + 2] = Math.round(c[2] * intensity * 255);
+        // Final color on the background, as on screen.
+        for (let i = 0; i < 3; i++) colors[k * 3 + i] = Math.round((bgc[i] + (c[i] - bgc[i]) * intensity) * 255);
       }
     }
     return { cols, rows, chars, colors, levels };

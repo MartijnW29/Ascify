@@ -187,17 +187,10 @@ async function still(job: ExportJob): Promise<Uint8Array> {
 
 /* ---------- HTML ---------- */
 
-function hexRgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
 const esc = (c: string) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c);
 
 function toHtml(r: AsciiRenderer, el: Drawable, o: RenderOptions, job: ExportJob): string {
   const { cols, rows, chars, colors } = r.sampleCells(el, o);
-  const bg = hexRgb(o.bg);
-  // Characters glow on top of the background, like in the app (additive).
   // Colors are rounded to 4 bits per channel: short class names and long same-color runs.
   const hex = (v: number) => Math.min(15, Math.round(v / 17)).toString(16);
   const used = new Set<string>();
@@ -211,7 +204,7 @@ function toHtml(r: AsciiRenderer, el: Drawable, o: RenderOptions, job: ExportJob
       const cls =
         ch === ' '
           ? runCls || '_'
-          : hex(bg[0] + colors[k * 3]) + hex(bg[1] + colors[k * 3 + 1]) + hex(bg[2] + colors[k * 3 + 2]);
+          : hex(colors[k * 3]) + hex(colors[k * 3 + 1]) + hex(colors[k * 3 + 2]);
       if (cls !== runCls && run) {
         body += runCls === '_' ? run : `<i class=c${runCls}>${run}</i>`;
         run = '';

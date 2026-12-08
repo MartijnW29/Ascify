@@ -77,3 +77,10 @@ Alles wat samen is besloten, met datum. Nieuwe keuzes komen onderaan.
 - Tekens staan elk in een eigen laag van een texture-array, met mipmaps, en worden op 64px getekend. Daardoor blijven kleine tekens bij veel kolommen rustig (geen flikkeren of moiré) en zijn ze scherp in een 4×-export.
 - Nieuwe schakelaar "Cellen vullen". Alle tekens krijgen één gezamenlijke schaal, berekend uit de vereniging van hun inktvakken. Letters raken elkaar dan, zonder gaten. Er wordt niet per teken uitgerekt: daarmee werden `.` en `-` volle blokjes, en Martijn wil letters, geen pixels.
 - Braille is geprobeerd en weer weggehaald: "dit is gewoon pixels, lelijk, houd het bij letters".
+
+## Presets (08-12)
+
+- De knop Presets opent kant-en-klare looks (Arctic, Matrix, Amber terminal, Synthwave, Krant, Vol kleur, Fijn detail, IJsblokken). Geen eigen presets opslaan en geen sneltoetsen: dat koos Martijn.
+- Een preset zet alleen het uiterlijk: kolommen, helderheid, contrast, gamma, gloed, omkeren, tekenset, cellen vullen, lettertype, kleurmodus en kleuren. Bron, camera, uitvoer en app-instellingen blijven staan.
+- De look die exact overeenkomt met de huidige instellingen licht op in het menu.
+- Tekens mengen nu naar hun kleur toe in plaats van erbij op te tellen. Daardoor werkt donkere inkt op een lichte achtergrond (Krant). Op donkere achtergronden ziet het er hetzelfde uit. De HTML-export gebruikt dezelfde menging.

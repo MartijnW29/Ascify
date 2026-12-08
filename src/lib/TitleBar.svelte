@@ -2,6 +2,7 @@
   import { t } from './i18n.svelte';
   import { settings, persist, type Source } from './settings.svelte';
   import ExportMenu from './ExportMenu.svelte';
+  import PresetMenu from './PresetMenu.svelte';
   import RecButton from './RecButton.svelte';
   import type { Format } from './export.svelte';
 
@@ -47,7 +48,7 @@
 
   <div class="spacer" data-tauri-drag-region></div>
 
-  <button class="act" title={t('soon')}>{t('presets')} <span class="mono">▾</span></button>
+  <PresetMenu />
   <ExportMenu {view} {hasInput} onpick={onexport} />
   <RecButton {hasInput} ontoggle={onrec} />
 
@@ -110,9 +111,6 @@
   .spacer {
     flex: 1;
     align-self: stretch;
-  }
-  .act {
-    color: var(--text);
   }
   .win {
     display: flex;
