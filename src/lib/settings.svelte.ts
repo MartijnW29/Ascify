@@ -18,6 +18,7 @@ export const FONTS = [
 ] as const;
 
 export interface Settings {
+  version: number;
   source: Source;
   columns: number;
   brightness: number;
@@ -54,6 +55,7 @@ export const DEFAULTS: Settings = {
   sortByDensity: true,
   text: 'ASCIFY ',
   font: 'plex',
+  version: 2,
   colorMode: 'theme',
   fg: '#7fdcff',
   fg2: '#c8f1ff',
@@ -68,7 +70,13 @@ const KEY = 'ascify.settings.v1';
 function load(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+    if (raw) {
+      const saved = JSON.parse(raw);
+      // v2 (08-12): the default glyph font moved from JetBrains Mono to IBM Plex Mono.
+      if ((saved.version ?? 1) < 2 && saved.font === 'jetbrains') saved.font = 'plex';
+      saved.version = DEFAULTS.version;
+      return { ...DEFAULTS, ...saved };
+    }
   } catch {
     /* corrupt storage: fall back to defaults */
   }

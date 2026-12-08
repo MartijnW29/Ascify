@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import TitleBar from '$lib/TitleBar.svelte';
   import Panel from '$lib/Panel.svelte';
+  import Splash from '$lib/splash/Splash.svelte';
   import { t, i18n } from '$lib/i18n.svelte';
   import { settings, activeChars, persist, FONTS } from '$lib/settings.svelte';
   import { AsciiRenderer, sortByDensity, type RenderOptions } from '$lib/renderer';
@@ -298,6 +299,9 @@
     }}
   />
 </div>
+
+<!-- Startup animation; the chosen style is still open (see docs/BESLUITEN.md). -->
+<Splash anim="decrypt" />
 
 <style>
   .app {
