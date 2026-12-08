@@ -52,6 +52,7 @@
   <ExportMenu {view} {hasInput} onpick={onexport} />
   <RecButton {hasInput} ontoggle={onrec} />
 
+  {#if inTauri}
   <div class="win">
     <button aria-label="Minimize" onclick={() => win('minimize')}>
       <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 5h8" stroke="currentColor" /></svg>
@@ -67,6 +68,7 @@
       >
     </button>
   </div>
+  {/if}
 </header>
 
 <style>
@@ -111,6 +113,9 @@
   .spacer {
     flex: 1;
     align-self: stretch;
+  }
+  header:not(:has(.win)) {
+    padding-right: 14px;
   }
   .win {
     display: flex;
