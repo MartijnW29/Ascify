@@ -36,6 +36,12 @@ Alles wat samen is besloten, met datum. Nieuwe keuzes komen onderaan.
 
 **Versie 1:** camera + afbeelding live met de kerninstellingen. Daarna de virtuele camera, daarna de rest.
 
+**Virtuele camera ("Ascify Camera"):**
+- Altijd te kiezen in Teams. Is Ascify gesloten, dan toont hij een rustig ASCIFY-pauzebeeld.
+- Resolutie instelbaar in Output (720p of 1080p, standaard 720p), 30 fps.
+- Naar Teams gaat het beeld nooit gespiegeld. De Mirror-instelling geldt alleen voor de weergave in de app.
+- Installeren via een knop in Output, eenmalig met adminvraag (UAC).
+
 **Lettertypes:** Inter (tekst), IBM Plex Mono (getallen, labels, ASCII-tekens; ook standaard voor het beeld), Orbitron (logo en groepskoppen).
 
 **Werkwijze:** bij elke stap worden alle vragen gesteld. Er wordt nooit gepusht zonder te vragen.

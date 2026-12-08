@@ -1,0 +1,5 @@
+build/
+test/*.exe
+test/*.obj
+test/*.bmp
+test/*.png
