@@ -91,3 +91,9 @@ Alles wat samen is besloten, met datum. Nieuwe keuzes komen onderaan.
 - Cloudflare Pages-project "ascify" → https://ascify.pages.dev, gekoppeld aan GitHub MartijnW29/Ascify. Elke push naar main wordt automatisch gedeployd (`npm run build`, uitvoer `build`, NODE_VERSION=24).
 - De site staat voorlopig open. Cloudflare Access (Zero Trust Free) vraagt een betaalkaart. Martijn koos "Leave it open for now". Een wachtwoord via een Pages Function blijft mogelijk zonder kaart.
 - In de browser zijn de vensterknoppen verborgen. De virtuele camera voor Teams werkt alleen in de geïnstalleerde app.
+
+## Standaardlook (08-12)
+
+- Standaard is nu tekenset Gedetailleerd en kleurmodus Origineel (was Klassiek + Thema). Martijn koos dit.
+- Wie nog op de oude standaard stond, schuift mee (instellingen versie 3). Wie zelf iets anders had gekozen, houdt dat.
+- De preset Arctic blijft de oude look (Klassiek + Thema) en is dus niet meer de standaard.

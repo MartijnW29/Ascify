@@ -32,7 +32,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'arctic',
     name: { en: 'Arctic', nl: 'Arctic' },
-    desc: { en: 'The Ascify default', nl: 'De standaard van Ascify' },
+    desc: { en: 'Cool blue in the app colors', nl: 'Koel blauw in de app-kleuren' },
     look: {
       columns: 140,
       brightness: 0,

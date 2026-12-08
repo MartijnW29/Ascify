@@ -58,14 +58,14 @@ export const DEFAULTS: Settings = {
   glow: 0.6,
   invert: false,
   mirror: true,
-  charset: 'classic',
+  charset: 'detailed',
   customChars: ' .oO@',
   sortByDensity: true,
   fill: false,
   text: 'ASCIFY ',
   font: 'plex',
-  version: 2,
-  colorMode: 'theme',
+  version: 3,
+  colorMode: 'original',
   fg: '#7fdcff',
   fg2: '#c8f1ff',
   bg: '#020a14',
@@ -88,6 +88,11 @@ function load(): Settings {
       const saved = JSON.parse(raw);
       // v2 (08-12): the default glyph font moved from JetBrains Mono to IBM Plex Mono.
       if ((saved.version ?? 1) < 2 && saved.font === 'jetbrains') saved.font = 'plex';
+      // v3: new defaults Detailed + Original. Only move people still on the old defaults.
+      if ((saved.version ?? 1) < 3) {
+        if (saved.charset === 'classic') saved.charset = 'detailed';
+        if (saved.colorMode === 'theme') saved.colorMode = 'original';
+      }
       saved.version = DEFAULTS.version;
       if (!['classic', 'detailed', 'blocks', 'text', 'custom'].includes(saved.charset)) delete saved.charset;
       return { ...DEFAULTS, ...saved };
