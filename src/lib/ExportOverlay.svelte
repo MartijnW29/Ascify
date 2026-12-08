@@ -2,6 +2,9 @@
   import { t } from './i18n.svelte';
   import { settings } from './settings.svelte';
   import { exp, revealSaved } from './export.svelte';
+  import { rec, stopRec } from './rec.svelte';
+
+  const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
   // Toast after an export: stays a few seconds, longer on hover.
   let toast = $state<'' | 'saved' | 'error'>('');
@@ -32,7 +35,14 @@
   const fileName = $derived(exp.saved.split(/[\\/]/).pop() ?? '');
 </script>
 
-{#if exp.phase === 'countdown'}
+{#if rec.on}
+  <div class="rec mono">
+    <span class="dot"></span>REC
+    <span class="time">{clock(rec.seconds)}</span>
+    <span class="tag">{rec.format.toUpperCase()}{#if rec.mic && !rec.noMic} · MIC{/if}</span>
+    <button class="stop" aria-label={t('recStop')} title={t('recStop')} onclick={stopRec}><span></span></button>
+  </div>
+{:else if exp.phase === 'countdown'}
   <div class="veil">
     <div class="count display">{exp.countdown}</div>
     <div class="sub mono">{t('getReady').toUpperCase()}</div>
@@ -45,19 +55,19 @@
     <span class="bar live"><span style="width:{(exp.captured / settings.clipSeconds) * 100}%"></span></span>
     <button class="x" aria-label={t('cancel')} onclick={() => (exp.cancel = true)}>✕</button>
   </div>
-{:else if exp.phase === 'encode' || (exp.phase === 'save' && exp.total)}
+{:else if exp.phase === 'encode' || (exp.phase === 'save' && (exp.total || exp.kind === 'rec'))}
   <div class="veil">
     <div class="card">
       <div class="line">
-        <span class="mono fmt">{exp.format.toUpperCase()}</span>
+        <span class="mono fmt">{exp.kind === 'rec' ? rec.format.toUpperCase() : exp.format.toUpperCase()}</span>
         <span>{exp.phase === 'save' ? t('saving') : t('converting')}</span>
-        <span class="mono num">{pct}%</span>
+        {#if exp.total}<span class="mono num">{pct}%</span>{/if}
       </div>
-      <span class="bar"><span style="width:{pct}%"></span></span>
-      <div class="line foot">
+      <span class="bar" class:indef={!exp.total}><span style="width:{exp.total ? pct : 35}%"></span></span>
+      {#if exp.total}<div class="line foot">
         <span class="mono frames">{exp.done} / {exp.total}</span>
         <button class="cancel" disabled={exp.phase === 'save'} onclick={() => (exp.cancel = true)}>{t('cancel')}</button>
-      </div>
+      </div>{/if}
     </div>
   </div>
 {/if}
@@ -77,7 +87,7 @@
         <button onclick={revealSaved}>{t('showInFolder')}</button>
       {/if}
     {:else}
-      <span class="mono">{t('exportFailed').toUpperCase()}</span>
+      <span class="mono">{t(exp.kind === 'rec' ? 'recFailed' : 'exportFailed').toUpperCase()}</span>
       <span class="file" title={exp.error}>{exp.error}</span>
     {/if}
     <button class="x" aria-label="Close" onclick={() => (toast = '')}>✕</button>
@@ -223,6 +233,39 @@
   }
   .rec .bar {
     width: 80px;
+  }
+  .rec .tag {
+    color: var(--text-faint);
+    font-size: 10px;
+  }
+  .stop {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-color: color-mix(in srgb, var(--live) 55%, transparent);
+  }
+  .stop span {
+    width: 8px;
+    height: 8px;
+    border-radius: 1px;
+    background: var(--live);
+  }
+  .stop:hover {
+    border-color: var(--live);
+    box-shadow: var(--glow-live);
+  }
+  .bar.indef > span {
+    animation: slide 1.1s var(--ease) infinite;
+  }
+  @keyframes slide {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(290%);
+    }
   }
   .x {
     border: none;

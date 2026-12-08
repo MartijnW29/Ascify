@@ -2,6 +2,7 @@
   import { t, type Key } from './i18n.svelte';
   import { settings, persist } from './settings.svelte';
   import { FORMATS, ANIMATED, outputSize, exporting, type Format } from './export.svelte';
+  import { rec } from './rec.svelte';
 
   let {
     view,
@@ -55,7 +56,7 @@
 </script>
 
 <div class="wrap" bind:this={root}>
-  <button class="act" class:on={open} disabled={exporting()} aria-expanded={open} onclick={() => (open = !open)}>
+  <button class="act" class:on={open} disabled={exporting() || rec.on || rec.busy} aria-expanded={open} onclick={() => (open = !open)}>
     {t('export')} <span class="mono caret">▾</span>
   </button>
 

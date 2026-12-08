@@ -52,3 +52,14 @@ Alles wat samen is besloten, met datum. Nieuwe keuzes komen onderaan.
 - PNG precies zoals in beeld, met kleuren, gloed en achtergrond.
 - HTML: echte, selecteerbare tekst met kleur per teken en gloed via CSS; het lettertype zit erin.
 - GIF en MP4 op 30 fps. Video: de hele video, frame voor frame. Camera: clip van 3, 5 of 10 s (standaard 5) na aftellen 3-2-1. Bij een afbeelding zijn GIF/MP4 uit.
+
+## Opnemen / REC (08-12)
+
+- REC neemt live het ASCII-beeld op, zonder tijdslimiet; de teller loopt in een rode pil rechtsboven.
+- Stoppen: REC-knop, ■ in de pil, Esc. Ctrl+R start/stopt.
+- Formaat kiesbaar via ▾ naast REC: MP4 (standaard) of GIF. Gebruikt dezelfde schaal (1×/2×/4×) als Export.
+- Opslaan automatisch in `Video's\Ascify` (bestaande naam krijgt -2, -3 …), daarna toast met "Toon in map".
+- MP4 wordt tijdens het opnemen gecodeerd en direct naar schijf gestreamd (geen fast start), dus lange opnames lopen het geheugen niet vol. Loopt de encoder achter, dan valt een frame weg in plaats van dat het beeld hapert.
+- GIF wordt live in een worker gecodeerd; framegrootte max 960 px lange zijde zodat 30 fps haalbaar blijft. Vertragingen volgen de echte tijd.
+- Microfoon schakelbaar (Output-paneel en REC-menu), standaard uit; alleen voor MP4. Geen microfoon → opname gaat door zonder geluid.
+- Slider-wijzigingen tijdens een opname worden meegenomen.

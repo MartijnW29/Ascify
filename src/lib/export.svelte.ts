@@ -40,6 +40,8 @@ export const exp = $state({
   /** Last saved file: full path in the app, file name in a browser. */
   saved: '',
   error: '',
+  /** What the toast reports on: a normal export or a REC take. */
+  kind: 'export' as 'export' | 'rec',
   cancel: false
 });
 
@@ -134,6 +136,7 @@ export async function runExport(job: ExportJob) {
   if (!job.current()) return;
 
   exp.format = f;
+  exp.kind = 'export';
   exp.error = '';
   exp.saved = '';
   exp.cancel = false;

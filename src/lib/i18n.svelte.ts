@@ -85,7 +85,14 @@ const dict = {
     cancel: 'Cancel',
     saved: 'Saved',
     showInFolder: 'Show in folder',
-    exportFailed: 'Export failed'
+    exportFailed: 'Export failed',
+    recFormat: 'Record as',
+    recMic: 'Record microphone',
+    recMicHint: 'Adds your voice to MP4 recordings.',
+    recStart: 'Start recording',
+    recStop: 'Stop recording',
+    recFailed: 'Recording failed',
+    noMic: 'No microphone: recording without sound'
   },
   nl: {
     camera: 'Camera',
@@ -171,7 +178,14 @@ const dict = {
     cancel: 'Annuleren',
     saved: 'Opgeslagen',
     showInFolder: 'Toon in map',
-    exportFailed: 'Exporteren mislukt'
+    exportFailed: 'Exporteren mislukt',
+    recFormat: 'Opnemen als',
+    recMic: 'Microfoon opnemen',
+    recMicHint: 'Voegt je stem toe aan MP4-opnames.',
+    recStart: 'Opname starten',
+    recStop: 'Opname stoppen',
+    recFailed: 'Opname mislukt',
+    noMic: 'Geen microfoon: opname zonder geluid'
   }
 } as const;
 

@@ -148,6 +148,8 @@
           </select>
         </label>
       {/if}
+      <Toggle label={t('recMic')} bind:checked={settings.recMic} onchange={persist} />
+      <small class="hint">{t('recMicHint')}</small>
       <div class="btns">
         <button onclick={onsnapshot}>{t('snapshot')}</button>
         <button onclick={oncopy}>{copied ? t('copied') : t('copyText')}</button>

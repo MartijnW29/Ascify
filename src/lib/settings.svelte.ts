@@ -40,6 +40,8 @@ export interface Settings {
   cameraId: string;
   exportScale: 1 | 2 | 4;
   clipSeconds: 3 | 5 | 10;
+  recFormat: 'mp4' | 'gif';
+  recMic: boolean;
   groups: Record<string, boolean>;
 }
 
@@ -66,6 +68,8 @@ export const DEFAULTS: Settings = {
   cameraId: '',
   exportScale: 2,
   clipSeconds: 5,
+  recFormat: 'mp4',
+  recMic: false,
   groups: { render: true, characters: true, color: false, output: false, app: false }
 };
 

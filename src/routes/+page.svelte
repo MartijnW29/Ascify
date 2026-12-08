@@ -10,6 +10,7 @@
   import { vcamState, watchVcam, pumpVcam } from '$lib/vcam.svelte';
   import ExportOverlay from '$lib/ExportOverlay.svelte';
   import { runExport, exporting, type Format } from '$lib/export.svelte';
+  import { rec, recFrame, toggleRec, stopRec } from '$lib/rec.svelte';
 
   let canvas: HTMLCanvasElement;
   let renderer = $state.raw<AsciiRenderer>();
@@ -192,6 +193,26 @@
     });
   }
 
+  function toggleRecording() {
+    if (!exportRenderer || !renderer) return;
+    toggleRec(() => ({
+      format: settings.recFormat,
+      mic: settings.recMic,
+      scale: settings.exportScale,
+      view: { ...renderer!.view },
+      renderer: exportRenderer!
+    }));
+  }
+
+  // Esc stops a take; Ctrl+R starts or stops one.
+  function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && rec.on) stopRec();
+    else if (e.ctrlKey && e.key.toLowerCase() === 'r') {
+      e.preventDefault();
+      if (rec.on || hasInput) toggleRecording();
+    }
+  }
+
   async function copyText() {
     const el = currentDrawable();
     if (!el || !renderer) return;
@@ -235,6 +256,7 @@
       frames++;
       const now = performance.now();
       if (input) pumpVcam(vcamRenderer, currentDrawable(), o, now);
+      if (rec.on) recFrame(now, currentDrawable(), o);
       if (now - last >= 500) {
         fps = Math.round((frames * 1000) / (now - last));
         frames = 0;
@@ -255,8 +277,10 @@
   );
 </script>
 
+<svelte:window onkeydown={onKey} />
+
 <div class="app">
-  <TitleBar {view} {hasInput} onexport={startExport} />
+  <TitleBar {view} {hasInput} onexport={startExport} onrec={toggleRecording} />
 
   <div class="main">
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -299,7 +323,7 @@
           </button>
           <p>{t('dropHere')}</p>
         </div>
-      {:else if settings.source !== 'camera' && !exporting()}
+      {:else if settings.source !== 'camera' && !exporting() && !rec.on}
         <button class="reopen" onclick={pickFile}>
           {settings.source === 'video' ? t('openVideo') : t('openImage')}
         </button>

@@ -2,18 +2,19 @@
   import { t } from './i18n.svelte';
   import { settings, persist, type Source } from './settings.svelte';
   import ExportMenu from './ExportMenu.svelte';
+  import RecButton from './RecButton.svelte';
   import type { Format } from './export.svelte';
 
   let {
-    recording = false,
     view,
     hasInput,
-    onexport
+    onexport,
+    onrec
   }: {
-    recording?: boolean;
     view: { w: number; h: number };
     hasInput: boolean;
     onexport: (f: Format) => void;
+    onrec: () => void;
   } = $props();
 
   const inTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -48,9 +49,7 @@
 
   <button class="act" title={t('soon')}>{t('presets')} <span class="mono">▾</span></button>
   <ExportMenu {view} {hasInput} onpick={onexport} />
-  <button class="rec mono" class:live={recording} title={t('soon')}>
-    <span class="dot"></span>{t('rec')}
-  </button>
+  <RecButton {hasInput} ontoggle={onrec} />
 
   <div class="win">
     <button aria-label="Minimize" onclick={() => win('minimize')}>
@@ -114,32 +113,6 @@
   }
   .act {
     color: var(--text);
-  }
-  .rec {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    color: var(--live);
-    border-color: color-mix(in srgb, var(--live) 60%, transparent);
-    letter-spacing: 1px;
-  }
-  .rec:hover {
-    border-color: var(--live);
-    box-shadow: var(--glow-live);
-  }
-  .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--live);
-  }
-  .rec.live .dot {
-    animation: blink 1s steps(2) infinite;
-  }
-  @keyframes blink {
-    50% {
-      opacity: 0.2;
-    }
   }
   .win {
     display: flex;
