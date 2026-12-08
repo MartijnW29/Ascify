@@ -13,6 +13,7 @@
     type ColorMode,
     type AppTheme
   } from './settings.svelte';
+  import { vcam, vcamState, installVcam, uninstallVcam, setVcamResolution } from './vcam.svelte';
 
   let {
     cameras,
@@ -151,9 +152,40 @@
         <button onclick={onsnapshot}>{t('snapshot')}</button>
         <button onclick={oncopy}>{copied ? t('copied') : t('copyText')}</button>
       </div>
-      <div class="soon">
-        <span>{t('virtualCam')}</span><span class="mono tag">{t('soon')}</span>
-      </div>
+      {#if vcam.available}
+        {@const state = vcamState()}
+        <div class="vcam">
+          <div class="vhead">
+            <span>{t('virtualCam')}</span>
+            <span class="mono tag {state}"
+              >{t(state === 'live' ? 'vcamLive' : state === 'ready' ? 'vcamReady' : 'vcamOff')}</span
+            >
+          </div>
+          {#if !vcam.installed}
+            <small>{t('vcamInstallHint')}</small>
+            <button class="install" disabled={!!vcam.busy} onclick={installVcam}>
+              {vcam.busy === 'install' ? t('installing') : t('install')}
+            </button>
+          {:else}
+            <Chips
+              label={t('resolution')}
+              options={[
+                { id: '720', label: '720p' },
+                { id: '1080', label: '1080p' }
+              ]}
+              value={String(vcam.height)}
+              onchange={(v) => setVcamResolution(Number(v))}
+            />
+            <small>{t('vcamHint')}</small>
+            <button class="subtle" disabled={!!vcam.busy} onclick={uninstallVcam}>
+              {vcam.busy === 'uninstall' ? t('removing') : t('uninstall')}
+            </button>
+          {/if}
+          {#if vcam.error}
+            <small class="err">{t(vcam.error === 'cancelled' ? 'vcamCancelled' : 'vcamFailed')}</small>
+          {/if}
+        </div>
+      {/if}
     </Group>
 
     <Group title={t('settings')} bind:open={settings.groups.app}>
@@ -255,18 +287,59 @@
     grid-template-columns: 1fr 1fr;
     gap: 6px;
   }
-  .soon {
+  .vcam {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .vhead {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    color: var(--text-faint);
+    color: var(--text-dim);
     font-size: 12px;
   }
   .tag {
     font-size: 10px;
+    letter-spacing: 0.5px;
     border: 1px solid var(--line);
+    color: var(--text-faint);
     padding: 1px 6px;
     border-radius: var(--radius);
+    transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+  }
+  .tag.ready {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .tag.live {
+    color: var(--live);
+    border-color: color-mix(in srgb, var(--live) 55%, transparent);
+    box-shadow: var(--glow-live);
+  }
+  .install {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .subtle {
+    color: var(--text-faint);
+    background: none;
+    border-color: transparent;
+    align-self: flex-start;
+    padding-left: 0;
+  }
+  .subtle:hover:not(:disabled) {
+    color: var(--text-dim);
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .err {
+    color: var(--live);
   }
   .reset {
     color: var(--text-dim);

@@ -7,9 +7,11 @@
   import { t, i18n } from '$lib/i18n.svelte';
   import { settings, activeChars, persist, FONTS } from '$lib/settings.svelte';
   import { AsciiRenderer, sortByDensity, type RenderOptions } from '$lib/renderer';
+  import { vcamState, watchVcam, pumpVcam } from '$lib/vcam.svelte';
 
   let canvas: HTMLCanvasElement;
   let renderer = $state.raw<AsciiRenderer>();
+  let vcamRenderer = $state.raw<AsciiRenderer>(); // off-screen, feeds "Ascify Camera"
   let error = $state('');
   let fps = $state(0);
   let grid = $state({ cols: 0, rows: 0 });
@@ -34,18 +36,24 @@
     if (!renderer) return;
     const chars = activeChars(settings);
     const font = fontCss;
+    const charset = settings.charset;
+    const sorted = settings.sortByDensity;
     document.fonts.load(`48px ${font}`).then(() => {
-      if (!renderer) return;
-      if (settings.charset === 'text') {
-        renderer.setText(chars);
-        renderer.setGlyphs([...new Set(chars.replace(/\s+/g, ' '))].join(''), font);
-      } else if (settings.charset === 'custom' && settings.sortByDensity) {
-        renderer.setGlyphs(sortByDensity(chars, font), font);
-      } else {
-        renderer.setGlyphs(chars, font);
+      for (const r of [renderer, vcamRenderer]) {
+        if (!r) continue;
+        if (charset === 'text') {
+          r.setText(chars);
+          r.setGlyphs([...new Set(chars.replace(/\s+/g, ' '))].join(''), font);
+        } else if (charset === 'custom' && sorted) {
+          r.setGlyphs(sortByDensity(chars, font), font);
+        } else {
+          r.setGlyphs(chars, font);
+        }
       }
     });
   });
+
+  const camState = $derived(vcamState());
 
   $effect(() => {
     document.documentElement.dataset.theme = settings.appTheme;
@@ -184,6 +192,7 @@
   onMount(() => {
     try {
       renderer = new AsciiRenderer(canvas);
+      vcamRenderer = new AsciiRenderer(document.createElement('canvas'));
     } catch (e) {
       error = String(e);
       return;
@@ -205,10 +214,12 @@
         renderer!.upload(video);
       }
       const hasInput = src === 'image' ? !!image : video.readyState >= 2;
-      renderer!.render(options(), hasInput);
+      const o = options();
+      renderer!.render(o, hasInput);
       grid = renderer!.grid;
       frames++;
       const now = performance.now();
+      if (hasInput) pumpVcam(vcamRenderer, currentDrawable(), o, now);
       if (now - last >= 500) {
         fps = Math.round((frames * 1000) / (now - last));
         frames = 0;
@@ -216,7 +227,9 @@
       }
     };
     loop();
+    const stopVcam = watchVcam();
     return () => {
+      stopVcam();
       cancelAnimationFrame(raf);
       stopCamera();
     };
@@ -282,7 +295,7 @@
   </div>
 
   <footer class="mono">
-    <span class="cam"><span class="dot"></span>{t('camOff')}</span>
+    <span class="cam {camState}"><span class="dot"></span>{t(camState === 'live' ? 'camLive' : camState === 'ready' ? 'camReady' : 'camOff')}</span>
     <span>{grid.cols > 1 ? `${grid.cols}×${grid.rows} ${t('chars')}` : '—'}</span>
     <span class="push">{fps} FPS</span>
     <span>{i18n.lang.toUpperCase()}</span>
@@ -401,6 +414,23 @@
     height: 7px;
     border-radius: 50%;
     border: 1px solid var(--text-faint);
+    transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+  }
+  .cam.ready .dot {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .cam.live {
+    color: var(--text-dim);
+  }
+  .cam.live .dot {
+    border-color: var(--live);
+    background: var(--live);
+    box-shadow: var(--glow-live);
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% { opacity: 0.45; }
   }
   .push {
     margin-left: auto;

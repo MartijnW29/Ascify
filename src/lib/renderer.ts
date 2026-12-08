@@ -294,12 +294,13 @@ export class AsciiRenderer {
     return this.srcSize.w > 0;
   }
 
-  render(o: RenderOptions, draw = true) {
+  /** `size` renders at a fixed pixel size (off-screen output) instead of the canvas's CSS size. */
+  render(o: RenderOptions, draw = true, size?: { w: number; h: number }) {
     const gl = this.gl;
     const cv = this.canvas;
     const dpr = window.devicePixelRatio || 1;
-    const W = Math.max(1, Math.round(cv.clientWidth * dpr));
-    const H = Math.max(1, Math.round(cv.clientHeight * dpr));
+    const W = size?.w ?? Math.max(1, Math.round(cv.clientWidth * dpr));
+    const H = size?.h ?? Math.max(1, Math.round(cv.clientHeight * dpr));
     if (cv.width !== W || cv.height !== H) {
       cv.width = W;
       cv.height = H;
@@ -347,6 +348,13 @@ export class AsciiRenderer {
     gl.uniform3fv(this.u.uFg2, hexToRgb(o.fg2));
     gl.uniform3fv(this.u.uBg, bg);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  /** The last frame as RGBA, bottom row first, written into `dst` from `offset`. */
+  readPixels(dst: Uint8Array, offset = 0) {
+    const gl = this.gl;
+    gl.pixelStorei(gl.PACK_ALIGNMENT, 1);
+    gl.readPixels(0, 0, this.canvas.width, this.canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, dst, offset);
   }
 
   /** Same brightness math as the shader, on the CPU, for "copy as text". */

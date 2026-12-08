@@ -43,6 +43,18 @@ const dict = {
     copied: 'Copied',
     virtualCam: 'Virtual camera',
     soon: 'Coming soon',
+    install: 'Install camera',
+    installing: 'Installing…',
+    uninstall: 'Remove camera',
+    removing: 'Removing…',
+    vcamOff: 'NOT INSTALLED',
+    vcamReady: 'READY',
+    vcamLive: 'LIVE',
+    vcamInstallHint: 'Adds "Ascify Camera" to Teams, Zoom and the Camera app. Windows asks for permission once.',
+    vcamHint: 'Pick "Ascify Camera" in Teams. A new resolution applies when the app reopens the camera.',
+    resolution: 'Resolution',
+    vcamCancelled: 'Cancelled: Windows permission was not given.',
+    vcamFailed: 'That did not work. Try again, or restart the app.',
     device: 'Device',
     openImage: 'Open image',
     openVideo: 'Open video',
@@ -54,7 +66,9 @@ const dict = {
     language: 'Language',
     settings: 'Settings',
     reset: 'Reset',
-    camOff: 'Virtual cam off'
+    camOff: 'Virtual cam off',
+    camReady: 'Virtual cam ready',
+    camLive: 'Virtual cam live'
   },
   nl: {
     camera: 'Camera',
@@ -98,6 +112,18 @@ const dict = {
     copied: 'Gekopieerd',
     virtualCam: 'Virtuele camera',
     soon: 'Binnenkort',
+    install: 'Camera installeren',
+    installing: 'Installeren…',
+    uninstall: 'Camera verwijderen',
+    removing: 'Verwijderen…',
+    vcamOff: 'NIET GEÏNSTALLEERD',
+    vcamReady: 'GEREED',
+    vcamLive: 'LIVE',
+    vcamInstallHint: 'Voegt "Ascify Camera" toe aan Teams, Zoom en de Camera-app. Windows vraagt één keer toestemming.',
+    vcamHint: 'Kies "Ascify Camera" in Teams. Een nieuwe resolutie geldt zodra de app de camera opnieuw opent.',
+    resolution: 'Resolutie',
+    vcamCancelled: 'Geannuleerd: Windows kreeg geen toestemming.',
+    vcamFailed: 'Dat lukte niet. Probeer opnieuw of herstart de app.',
     device: 'Apparaat',
     openImage: 'Afbeelding openen',
     openVideo: 'Video openen',
@@ -109,7 +135,9 @@ const dict = {
     language: 'Taal',
     settings: 'Instellingen',
     reset: 'Herstellen',
-    camOff: 'Virtuele camera uit'
+    camOff: 'Virtuele camera uit',
+    camReady: 'Virtuele camera gereed',
+    camLive: 'Virtuele camera live'
   }
 } as const;
 
