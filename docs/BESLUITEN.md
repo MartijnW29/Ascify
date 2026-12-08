@@ -84,3 +84,10 @@ Alles wat samen is besloten, met datum. Nieuwe keuzes komen onderaan.
 - Een preset zet alleen het uiterlijk: kolommen, helderheid, contrast, gamma, gloed, omkeren, tekenset, cellen vullen, lettertype, kleurmodus en kleuren. Bron, camera, uitvoer en app-instellingen blijven staan.
 - De look die exact overeenkomt met de huidige instellingen licht op in het menu.
 - Tekens mengen nu naar hun kleur toe in plaats van erbij op te tellen. Daardoor werkt donkere inkt op een lichte achtergrond (Krant). Op donkere achtergronden ziet het er hetzelfde uit. De HTML-export gebruikt dezelfde menging.
+
+## Webversie (08-12)
+
+- Smart App Control op PC-MARTIJN-MAM blokkeert elke ongetekende installer. Martijn zet het niet uit en laat niet tekenen. Daarom draait Ascify daar als webversie.
+- Cloudflare Pages-project "ascify" → https://ascify.pages.dev, gekoppeld aan GitHub MartijnW29/Ascify. Elke push naar main wordt automatisch gedeployd (`npm run build`, uitvoer `build`, NODE_VERSION=24).
+- De site staat voorlopig open. Cloudflare Access (Zero Trust Free) vraagt een betaalkaart. Martijn koos "Leave it open for now". Een wachtwoord via een Pages Function blijft mogelijk zonder kaart.
+- In de browser zijn de vensterknoppen verborgen. De virtuele camera voor Teams werkt alleen in de geïnstalleerde app.
