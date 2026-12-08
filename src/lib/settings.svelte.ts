@@ -10,6 +10,7 @@ export const CHARSETS: Record<Exclude<CharsetId, 'text' | 'custom'>, string> = {
 };
 
 export const FONTS = [
+  { id: 'plex', label: 'IBM Plex Mono', css: "'IBM Plex Mono'" },
   { id: 'jetbrains', label: 'JetBrains Mono', css: "'JetBrains Mono Variable'" },
   { id: 'consolas', label: 'Consolas', css: 'Consolas' },
   { id: 'courier', label: 'Courier New', css: "'Courier New'" },
@@ -52,7 +53,7 @@ export const DEFAULTS: Settings = {
   customChars: ' .oO@',
   sortByDensity: true,
   text: 'ASCIFY ',
-  font: 'jetbrains',
+  font: 'plex',
   colorMode: 'theme',
   fg: '#7fdcff',
   fg2: '#c8f1ff',

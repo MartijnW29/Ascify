@@ -16,7 +16,7 @@
 </script>
 
 <header data-tauri-drag-region>
-  <span class="logo mono" data-tauri-drag-region>ASCIFY</span>
+  <span class="logo display" data-tauri-drag-region>ASCIFY</span>
 
   <div class="seg" role="tablist">
     {#each sources as s (s)}
@@ -69,7 +69,8 @@
   }
   .logo {
     letter-spacing: 4px;
-    font-weight: 600;
+    font-weight: 700;
+    font-size: 14px;
     color: var(--accent);
     text-shadow: var(--glow);
     margin-right: 6px;

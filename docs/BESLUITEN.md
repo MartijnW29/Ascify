@@ -32,6 +32,10 @@ Alles wat samen is besloten, met datum. Nieuwe keuzes komen onderaan.
 
 **Techniek:** Tauri + Svelte, ASCII-weergave via de GPU (WebGL), voor 60 fps met gloed.
 
+**Opstarten:** korte opstartanimatie (ASCIFY-logo dat in ASCII opbouwt, ~1 s).
+
 **Versie 1:** camera + afbeelding live met de kerninstellingen. Daarna de virtuele camera, daarna de rest.
+
+**Lettertypes:** Inter (tekst), IBM Plex Mono (getallen, labels, ASCII-tekens; ook standaard voor het beeld), Orbitron (logo en groepskoppen).
 
 **Werkwijze:** bij elke stap worden alle vragen gesteld. Er wordt nooit gepusht zonder te vragen.

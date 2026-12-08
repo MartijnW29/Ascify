@@ -8,7 +8,7 @@
 
 <section class:open>
   <button class="head" onclick={() => (open = !open)} aria-expanded={open}>
-    <span class="mono">{title.toUpperCase()}</span>
+    <span class="display">{title.toUpperCase()}</span>
     <span class="chev mono" aria-hidden="true">{open ? '−' : '+'}</span>
   </button>
   {#if open}

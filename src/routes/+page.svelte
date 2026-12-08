@@ -67,16 +67,25 @@
 
   async function startCamera(deviceId: string) {
     stopCamera();
+    const constraints = (id: string): MediaStreamConstraints => ({
+      video: {
+        deviceId: id ? { exact: id } : undefined,
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: 60 }
+      },
+      audio: false
+    });
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          deviceId: deviceId ? { exact: deviceId } : undefined,
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-          frameRate: { ideal: 60 }
-        },
-        audio: false
-      });
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints(deviceId));
+      } catch (e) {
+        // A saved camera that is no longer connected: fall back to the default one.
+        if (!deviceId) throw e;
+        settings.cameraId = '';
+        persist();
+        stream = await navigator.mediaDevices.getUserMedia(constraints(''));
+      }
       video.removeAttribute('src');
       video.srcObject = stream;
       await video.play();
@@ -87,8 +96,8 @@
         persist();
       }
     } catch (e) {
-      console.error(e);
-      error = t('noCamera');
+      console.warn(e);
+      error = (e as DOMException)?.name === 'NotFoundError' ? t('noCameraFound') : t('noCamera');
     }
   }
 
@@ -246,7 +255,14 @@
       </span>
 
       {#if error}
-        <div class="empty"><p>{error}</p></div>
+        <div class="empty">
+          <p>{error}</p>
+          {#if settings.source === 'camera'}
+            <button class="open" onclick={() => { settings.source = 'image'; pickFile(); }}>
+              {t('openImage')}
+            </button>
+          {/if}
+        </div>
       {:else if needsFile}
         <div class="empty">
           <button class="open" onclick={pickFile}>
