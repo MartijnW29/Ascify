@@ -19,7 +19,9 @@
     "@fontsource-variable/orbitron": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-opener": "^2"
+    "@tauri-apps/plugin-opener": "^2",
+    "gifenc": "^1.0.3",
+    "mediabunny": "^1.66.5"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.10",

@@ -68,7 +68,24 @@ const dict = {
     reset: 'Reset',
     camOff: 'Virtual cam off',
     camReady: 'Virtual cam ready',
-    camLive: 'Virtual cam live'
+    camLive: 'Virtual cam live',
+    exportSize: 'Size',
+    fmtPng: 'Image',
+    fmtTxt: 'Text',
+    fmtHtml: 'Web page',
+    fmtGif: 'Animation',
+    fmtMp4: 'Video',
+    clipLength: 'Clip length',
+    wholeVideo: 'whole video',
+    needsMotion: 'Needs camera or video',
+    getReady: 'Get ready',
+    recording: 'Recording',
+    converting: 'Converting',
+    saving: 'Saving',
+    cancel: 'Cancel',
+    saved: 'Saved',
+    showInFolder: 'Show in folder',
+    exportFailed: 'Export failed'
   },
   nl: {
     camera: 'Camera',
@@ -137,7 +154,24 @@ const dict = {
     reset: 'Herstellen',
     camOff: 'Virtuele camera uit',
     camReady: 'Virtuele camera gereed',
-    camLive: 'Virtuele camera live'
+    camLive: 'Virtuele camera live',
+    exportSize: 'Formaat',
+    fmtPng: 'Afbeelding',
+    fmtTxt: 'Tekst',
+    fmtHtml: 'Webpagina',
+    fmtGif: 'Animatie',
+    fmtMp4: 'Video',
+    clipLength: 'Cliplengte',
+    wholeVideo: 'hele video',
+    needsMotion: 'Werkt met camera of video',
+    getReady: 'Klaar voor de start',
+    recording: 'Opnemen',
+    converting: 'Omzetten',
+    saving: 'Opslaan',
+    cancel: 'Annuleren',
+    saved: 'Opgeslagen',
+    showInFolder: 'Toon in map',
+    exportFailed: 'Exporteren mislukt'
   }
 } as const;
 

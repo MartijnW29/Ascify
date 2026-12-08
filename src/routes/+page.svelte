@@ -8,10 +8,15 @@
   import { settings, activeChars, persist, FONTS } from '$lib/settings.svelte';
   import { AsciiRenderer, sortByDensity, type RenderOptions } from '$lib/renderer';
   import { vcamState, watchVcam, pumpVcam } from '$lib/vcam.svelte';
+  import ExportOverlay from '$lib/ExportOverlay.svelte';
+  import { runExport, exporting, type Format } from '$lib/export.svelte';
 
   let canvas: HTMLCanvasElement;
   let renderer = $state.raw<AsciiRenderer>();
   let vcamRenderer = $state.raw<AsciiRenderer>(); // off-screen, feeds "Ascify Camera"
+  let exportRenderer = $state.raw<AsciiRenderer>(); // off-screen, for PNG/GIF/MP4/HTML export
+  let view = $state({ w: 0, h: 0 });
+  let hasInput = $state(false);
   let error = $state('');
   let fps = $state(0);
   let grid = $state({ cols: 0, rows: 0 });
@@ -39,7 +44,7 @@
     const charset = settings.charset;
     const sorted = settings.sortByDensity;
     document.fonts.load(`48px ${font}`).then(() => {
-      for (const r of [renderer, vcamRenderer]) {
+      for (const r of [renderer, vcamRenderer, exportRenderer]) {
         if (!r) continue;
         if (charset === 'text') {
           r.setText(chars);
@@ -170,14 +175,20 @@
     return video.readyState >= 2 ? video : null;
   }
 
-  function snapshot() {
-    canvas.toBlob((b) => {
-      if (!b) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(b);
-      a.download = `ascify-${Date.now()}.png`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  function startExport(format: Format) {
+    if (!exportRenderer || !renderer) return;
+    runExport({
+      format,
+      scale: settings.exportScale,
+      view: { ...renderer.view },
+      source: settings.source,
+      renderer: exportRenderer,
+      options,
+      current: currentDrawable,
+      video,
+      clipSeconds: settings.clipSeconds,
+      fontId: settings.font,
+      fontCss
     });
   }
 
@@ -193,6 +204,7 @@
     try {
       renderer = new AsciiRenderer(canvas);
       vcamRenderer = new AsciiRenderer(document.createElement('canvas'));
+      exportRenderer = new AsciiRenderer(document.createElement('canvas'));
     } catch (e) {
       error = String(e);
       return;
@@ -213,13 +225,16 @@
       } else if (video.readyState >= 2) {
         renderer!.upload(video);
       }
-      const hasInput = src === 'image' ? !!image : video.readyState >= 2;
+      const input = src === 'image' ? !!image : video.readyState >= 2;
+      if (input !== hasInput) hasInput = input;
       const o = options();
-      renderer!.render(o, hasInput);
+      renderer!.render(o, input);
       grid = renderer!.grid;
+      const v = renderer!.view;
+      if (input && (v.w !== view.w || v.h !== view.h)) view = { ...v };
       frames++;
       const now = performance.now();
-      if (hasInput) pumpVcam(vcamRenderer, currentDrawable(), o, now);
+      if (input) pumpVcam(vcamRenderer, currentDrawable(), o, now);
       if (now - last >= 500) {
         fps = Math.round((frames * 1000) / (now - last));
         frames = 0;
@@ -241,7 +256,7 @@
 </script>
 
 <div class="app">
-  <TitleBar onexport={snapshot} />
+  <TitleBar {view} {hasInput} onexport={startExport} />
 
   <div class="main">
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -284,14 +299,15 @@
           </button>
           <p>{t('dropHere')}</p>
         </div>
-      {:else if settings.source !== 'camera'}
+      {:else if settings.source !== 'camera' && !exporting()}
         <button class="reopen" onclick={pickFile}>
           {settings.source === 'video' ? t('openVideo') : t('openImage')}
         </button>
       {/if}
+      <ExportOverlay />
     </div>
 
-    <Panel {cameras} onsnapshot={snapshot} oncopy={copyText} {copied} />
+    <Panel {cameras} onsnapshot={() => startExport('png')} oncopy={copyText} {copied} />
   </div>
 
   <footer class="mono">

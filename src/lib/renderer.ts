@@ -23,7 +23,13 @@ export interface RenderOptions {
   bg: string;
 }
 
-type Drawable = HTMLVideoElement | HTMLImageElement;
+export type Drawable = HTMLVideoElement | HTMLImageElement | ImageBitmap | HTMLCanvasElement;
+
+export function drawableSize(el: Drawable): { w: number; h: number } {
+  if (el instanceof HTMLVideoElement) return { w: el.videoWidth, h: el.videoHeight };
+  if (el instanceof HTMLImageElement) return { w: el.naturalWidth, h: el.naturalHeight };
+  return { w: el.width, h: el.height };
+}
 
 const VERT = `#version 300 es
 in vec2 aPos;
@@ -143,6 +149,8 @@ export class AsciiRenderer {
   private idxKey = '';
 
   grid = { cols: 1, rows: 1 };
+  /** Pixel size of the character grid in the last render (the canvas minus letterboxing). */
+  view = { w: 0, h: 0 };
   private srcSize = { w: 0, h: 0 };
 
   constructor(canvas: HTMLCanvasElement) {
@@ -279,8 +287,7 @@ export class AsciiRenderer {
 
   /** Upload a new frame. Call every frame for video, once for an image. */
   upload(el: Drawable) {
-    const w = el instanceof HTMLVideoElement ? el.videoWidth : el.naturalWidth;
-    const h = el instanceof HTMLVideoElement ? el.videoHeight : el.naturalHeight;
+    const { w, h } = drawableSize(el);
     if (!w || !h) return false;
     this.srcSize = { w, h };
     const gl = this.gl;
@@ -329,6 +336,7 @@ export class AsciiRenderer {
       vw = H * gridAspect;
     }
     gl.viewport(Math.round((W - vw) / 2), Math.round((H - vh) / 2), Math.round(vw), Math.round(vh));
+    this.view = { w: vw, h: vh };
 
     if (o.textMode) this.ensureIdx();
 
@@ -357,8 +365,11 @@ export class AsciiRenderer {
     gl.readPixels(0, 0, this.canvas.width, this.canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, dst, offset);
   }
 
-  /** Same brightness math as the shader, on the CPU, for "copy as text". */
-  toText(el: Drawable, o: RenderOptions): string {
+  /**
+   * The same math as the shader, on the CPU: one character and one color per cell,
+   * for text and HTML export. Colors are 0..255 RGB, already scaled by text-mode intensity.
+   */
+  sampleCells(el: Drawable, o: RenderOptions): Cells {
     const { cols, rows } = this.grid;
     const cv = document.createElement('canvas');
     cv.width = cols;
@@ -372,19 +383,73 @@ export class AsciiRenderer {
     const d = ctx.getImageData(0, 0, cols, rows).data;
     const glyphs = [...this.glyphs];
     const text = [...(this.text || ' ')];
-    let out = '';
+    const fg = hexToRgb(o.fg);
+    const fg2 = hexToRgb(o.fg2);
+    const chars: string[] = new Array(cols * rows);
+    const colors = new Uint8Array(cols * rows * 3);
+    const levels = new Float32Array(cols * rows);
+    const smooth = (a: number, b: number, x: number) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
-        const i = (y * cols + x) * 4;
-        const raw = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+        const k = y * cols + x;
+        const i = k * 4;
+        const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+        const raw = 0.2126 * r + 0.7152 * g + 0.0722 * b;
         let l = Math.min(1, Math.max(0, (raw - 0.5) * o.contrast + 0.5 + o.brightness));
         l = Math.pow(l, 1 / o.gamma);
         if (o.invert) l = 1 - l;
-        if (o.textMode) out += l > 0.35 ? text[(y * cols + x) % text.length] : ' ';
-        else out += glyphs[Math.round(l * (glyphs.length - 1))];
+        levels[k] = l;
+        let intensity = 1;
+        if (o.textMode) {
+          chars[k] = text[k % text.length];
+          intensity = smooth(0.06, 0.9, l);
+        } else {
+          chars[k] = glyphs[Math.round(l * (glyphs.length - 1))];
+        }
+        let c: [number, number, number];
+        const mix = (t: number): [number, number, number] => [
+          fg[0] + (fg2[0] - fg[0]) * t,
+          fg[1] + (fg2[1] - fg[1]) * t,
+          fg[2] + (fg2[2] - fg[2]) * t
+        ];
+        if (o.colorMode === 0) c = mix(l);
+        else if (o.colorMode === 1) {
+          const s = Math.max(l, 0.02) / Math.max(raw, 0.02);
+          c = [Math.min(1, r * s), Math.min(1, g * s), Math.min(1, b * s)];
+        } else if (o.colorMode === 2) c = fg;
+        else c = mix((x + 0.5) / cols);
+        colors[k * 3] = Math.round(c[0] * intensity * 255);
+        colors[k * 3 + 1] = Math.round(c[1] * intensity * 255);
+        colors[k * 3 + 2] = Math.round(c[2] * intensity * 255);
+      }
+    }
+    return { cols, rows, chars, colors, levels };
+  }
+
+  /** Plain text, for "copy as text" and .txt export. */
+  toText(el: Drawable, o: RenderOptions): string {
+    const { cols, rows, chars, levels } = this.sampleCells(el, o);
+    let out = '';
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const k = y * cols + x;
+        // Text mode: dark cells stay empty, like the faded characters on screen.
+        out += o.textMode && levels[k] <= 0.35 ? ' ' : chars[k];
       }
       out += '\n';
     }
     return out;
   }
+}
+
+export interface Cells {
+  cols: number;
+  rows: number;
+  chars: string[];
+  colors: Uint8Array;
+  /** Brightness 0..1 after contrast, gamma and invert. */
+  levels: Float32Array;
 }

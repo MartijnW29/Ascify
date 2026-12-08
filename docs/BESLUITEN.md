@@ -45,3 +45,10 @@ Alles wat samen is besloten, met datum. Nieuwe keuzes komen onderaan.
 **Lettertypes:** Inter (tekst), IBM Plex Mono (getallen, labels, ASCII-tekens; ook standaard voor het beeld), Orbitron (logo en groepskoppen).
 
 **Werkwijze:** bij elke stap worden alle vragen gesteld. Er wordt nooit gepusht zonder te vragen.
+
+**Export (08-12):**
+- Menu onder de Export-knop in de bovenbalk: PNG, tekst, HTML, GIF en MP4, daarna het Windows-opslagvenster.
+- Grootte kiesbaar 1x/2x/4x (standaard 2x) van het beeld op het scherm. MP4 maximaal 4K, GIF maximaal 2560 px aan de lange kant.
+- PNG precies zoals in beeld, met kleuren, gloed en achtergrond.
+- HTML: echte, selecteerbare tekst met kleur per teken en gloed via CSS; het lettertype zit erin.
+- GIF en MP4 op 30 fps. Video: de hele video, frame voor frame. Camera: clip van 3, 5 of 10 s (standaard 5) na aftellen 3-2-1. Bij een afbeelding zijn GIF/MP4 uit.

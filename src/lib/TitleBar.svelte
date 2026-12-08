@@ -1,8 +1,20 @@
 <script lang="ts">
   import { t } from './i18n.svelte';
   import { settings, persist, type Source } from './settings.svelte';
+  import ExportMenu from './ExportMenu.svelte';
+  import type { Format } from './export.svelte';
 
-  let { recording = false, onexport }: { recording?: boolean; onexport: () => void } = $props();
+  let {
+    recording = false,
+    view,
+    hasInput,
+    onexport
+  }: {
+    recording?: boolean;
+    view: { w: number; h: number };
+    hasInput: boolean;
+    onexport: (f: Format) => void;
+  } = $props();
 
   const inTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
@@ -35,7 +47,7 @@
   <div class="spacer" data-tauri-drag-region></div>
 
   <button class="act" title={t('soon')}>{t('presets')} <span class="mono">▾</span></button>
-  <button class="act" onclick={onexport}>{t('export')}</button>
+  <ExportMenu {view} {hasInput} onpick={onexport} />
   <button class="rec mono" class:live={recording} title={t('soon')}>
     <span class="dot"></span>{t('rec')}
   </button>

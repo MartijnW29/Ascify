@@ -38,6 +38,8 @@ export interface Settings {
   bg: string;
   appTheme: AppTheme;
   cameraId: string;
+  exportScale: 1 | 2 | 4;
+  clipSeconds: 3 | 5 | 10;
   groups: Record<string, boolean>;
 }
 
@@ -62,6 +64,8 @@ export const DEFAULTS: Settings = {
   bg: '#020a14',
   appTheme: 'arctic',
   cameraId: '',
+  exportScale: 2,
+  clipSeconds: 5,
   groups: { render: true, characters: true, color: false, output: false, app: false }
 };
 
