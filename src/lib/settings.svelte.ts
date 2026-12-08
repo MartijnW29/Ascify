@@ -55,7 +55,7 @@ export const DEFAULTS: Settings = {
   brightness: 0,
   contrast: 1.2,
   gamma: 1,
-  glow: 0.6,
+  glow: 0,
   invert: false,
   mirror: true,
   charset: 'detailed',
@@ -64,7 +64,7 @@ export const DEFAULTS: Settings = {
   fill: false,
   text: 'ASCIFY ',
   font: 'plex',
-  version: 3,
+  version: 4,
   colorMode: 'original',
   fg: '#7fdcff',
   fg2: '#c8f1ff',
@@ -93,6 +93,8 @@ function load(): Settings {
         if (saved.charset === 'classic') saved.charset = 'detailed';
         if (saved.colorMode === 'theme') saved.colorMode = 'original';
       }
+      // v4: default glow 0. Only move people still on the old default.
+      if ((saved.version ?? 1) < 4 && saved.glow === 0.6) saved.glow = 0;
       saved.version = DEFAULTS.version;
       if (!['classic', 'detailed', 'blocks', 'text', 'custom'].includes(saved.charset)) delete saved.charset;
       return { ...DEFAULTS, ...saved };

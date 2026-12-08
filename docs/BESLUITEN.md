@@ -98,3 +98,4 @@ Alles wat samen is besloten, met datum. Nieuwe keuzes komen onderaan.
 - Wie nog op de oude standaard stond, schuift mee (instellingen versie 3). Wie zelf iets anders had gekozen, houdt dat.
 - De preset Arctic blijft de oude look (Klassiek + Thema) en is dus niet meer de standaard.
 - Klik op het getal naast een schuifregelaar (bijv. Kolommen) om de waarde te typen. Enter of wegklikken zet hem, Escape annuleert. De waarde wordt binnen het bereik gehouden.
+- Standaard gloed is 0% (was 60%). Wie nog op 60% stond, schuift mee (instellingen versie 4). Presets houden hun eigen gloed.
