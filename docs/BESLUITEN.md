@@ -63,3 +63,11 @@ Alles wat samen is besloten, met datum. Nieuwe keuzes komen onderaan.
 - GIF wordt live in een worker gecodeerd; framegrootte max 960 px lange zijde zodat 30 fps haalbaar blijft. Vertragingen volgen de echte tijd.
 - Microfoon schakelbaar (Output-paneel en REC-menu), standaard uit; alleen voor MP4. Geen microfoon → opname gaat door zonder geluid.
 - Slider-wijzigingen tijdens een opname worden meegenomen.
+
+## Camera-invoer (08-12)
+
+- Keuze "Invoer" bovenaan het paneel zodra de Camera-tab actief is, altijd zichtbaar, ook bij één camera. Zonder camera staat er "Geen camera gevonden".
+- Standaard kiest Ascify een echte webcam; virtuele camera's (NVIDIA Broadcast, OBS, Windows Virtual Camera …) alleen als er geen echte is. Een camera die je zelf kiest blijft gekozen, ook na herstart, zolang hij aangesloten is.
+- Ascify's eigen "Ascify Camera" staat niet in de lijst, anders leest de app zichzelf in.
+- Camera in- of uitgeplugd: de lijst werkt zich bij; valt de gekozen camera weg, dan pakt Ascify een andere.
+- Camera bezet door een andere app: melding met die uitleg, en je kunt een andere invoer kiezen.

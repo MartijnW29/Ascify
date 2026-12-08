@@ -80,46 +80,93 @@
     error = '';
   });
 
+  // Ascify's own virtual camera is never an input: it would show itself.
+  const OWN_CAMERA = /ascify/i;
+  // Virtual cameras come after a real webcam when Ascify picks one itself.
+  const VIRTUAL_CAMERA = /virtual|broadcast|obs|snap camera|xsplit|manycam|droidcam|ndi|camo|iriun|epoccam/i;
+
+  async function listCameras() {
+    const all = await navigator.mediaDevices.enumerateDevices();
+    return all.filter((d) => d.kind === 'videoinput' && !OWN_CAMERA.test(d.label));
+  }
+
+  async function refreshCameras() {
+    try {
+      cameras = await listCameras();
+    } catch {
+      /* no media devices at all */
+    }
+  }
+
+  let camRun = 0; // a newer start or stop makes an older start give up
+
   async function startCamera(deviceId: string) {
     stopCamera();
-    const constraints = (id: string): MediaStreamConstraints => ({
-      video: {
-        deviceId: id ? { exact: id } : undefined,
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
-        frameRate: { ideal: 60 }
-      },
-      audio: false
-    });
+    const run = camRun;
     try {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia(constraints(deviceId));
-      } catch (e) {
-        // A saved camera that is no longer connected: fall back to the default one.
-        if (!deviceId) throw e;
-        settings.cameraId = '';
-        persist();
-        stream = await navigator.mediaDevices.getUserMedia(constraints(''));
+      let list = await listCameras();
+      // Labels stay empty until camera access is granted: open one camera briefly
+      // (skipping any that is busy), then list again.
+      if (list.length && list.every((c) => !c.label)) {
+        for (const c of list) {
+          try {
+            const probe = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: c.deviceId } } });
+            probe.getTracks().forEach((tr) => tr.stop());
+            break;
+          } catch {
+            /* busy or refused: try the next one */
+          }
+        }
+        list = await listCameras();
       }
+      if (run !== camRun) return;
+      cameras = list;
+      if (!list.length) throw new DOMException('', 'NotFoundError');
+
+      const manual = settings.cameraManual && list.some((c) => c.deviceId === deviceId);
+      const id = manual ? deviceId : (list.find((c) => !VIRTUAL_CAMERA.test(c.label)) ?? list[0]).deviceId;
+      if (!manual) settings.cameraManual = false;
+      if (id !== settings.cameraId) {
+        settings.cameraId = id; // the effect above starts the camera again with this id
+        persist();
+        return;
+      }
+
+      const s = await navigator.mediaDevices.getUserMedia({
+        video: { deviceId: { exact: id }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
+        audio: false
+      });
+      if (run !== camRun) {
+        s.getTracks().forEach((tr) => tr.stop());
+        return;
+      }
+      stream = s;
       video.removeAttribute('src');
-      video.srcObject = stream;
+      video.srcObject = s;
       await video.play();
-      const all = await navigator.mediaDevices.enumerateDevices();
-      cameras = all.filter((d) => d.kind === 'videoinput');
-      if (!settings.cameraId) {
-        settings.cameraId = stream.getVideoTracks()[0]?.getSettings().deviceId ?? '';
-        persist();
-      }
     } catch (e) {
+      if (run !== camRun) return;
       console.warn(e);
-      error = (e as DOMException)?.name === 'NotFoundError' ? t('noCameraFound') : t('noCamera');
+      const name = (e as DOMException)?.name;
+      error =
+        name === 'NotFoundError' ? t('noCameraFound') : name === 'NotReadableError' ? t('cameraBusy') : t('noCamera');
+      refreshCameras();
     }
   }
 
   function stopCamera() {
+    camRun++;
     stream?.getTracks().forEach((tr) => tr.stop());
     stream = null;
     if (video.srcObject) video.srcObject = null;
+  }
+
+  // A camera plugged in or out: update the list, and restart if ours is gone.
+  async function onDeviceChange() {
+    await refreshCameras();
+    if (settings.source === 'camera' && !cameras.some((c) => c.deviceId === settings.cameraId)) {
+      startCamera(settings.cameraId);
+    }
   }
 
   function openFile(file: File) {
@@ -265,7 +312,9 @@
     };
     loop();
     const stopVcam = watchVcam();
+    navigator.mediaDevices?.addEventListener('devicechange', onDeviceChange);
     return () => {
+      navigator.mediaDevices?.removeEventListener('devicechange', onDeviceChange);
       stopVcam();
       cancelAnimationFrame(raf);
       stopCamera();

@@ -38,6 +38,8 @@ export interface Settings {
   bg: string;
   appTheme: AppTheme;
   cameraId: string;
+  /** True once the user picked a camera; otherwise Ascify prefers a real webcam. */
+  cameraManual: boolean;
   exportScale: 1 | 2 | 4;
   clipSeconds: 3 | 5 | 10;
   recFormat: 'mp4' | 'gif';
@@ -66,6 +68,7 @@ export const DEFAULTS: Settings = {
   bg: '#020a14',
   appTheme: 'arctic',
   cameraId: '',
+  cameraManual: false,
   exportScale: 2,
   clipSeconds: 5,
   recFormat: 'mp4',
@@ -100,7 +103,12 @@ export function persist() {
 }
 
 export function resetSettings() {
-  const keep = { source: settings.source, cameraId: settings.cameraId, appTheme: settings.appTheme };
+  const keep = {
+    source: settings.source,
+    cameraId: settings.cameraId,
+    cameraManual: settings.cameraManual,
+    appTheme: settings.appTheme
+  };
   Object.assign(settings, structuredClone(DEFAULTS), keep);
 }
 

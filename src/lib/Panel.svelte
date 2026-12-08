@@ -27,6 +27,13 @@
     copied: boolean;
   } = $props();
 
+  // A camera picked by hand wins over the automatic choice, also after a restart.
+  function pickCamera(id: string) {
+    settings.cameraManual = true;
+    settings.cameraId = id;
+    persist();
+  }
+
   const charsets = $derived<{ id: CharsetId; label: string }[]>([
     { id: 'classic', label: t('classic') },
     { id: 'detailed', label: t('detailed') },
@@ -50,6 +57,21 @@
 
 <aside>
   <div class="scroll">
+    {#if settings.source === 'camera'}
+      <label class="field input">
+        <span class="display">{t('input').toUpperCase()}</span>
+        <select
+          value={settings.cameraId}
+          disabled={!cameras.length}
+          onchange={(e) => pickCamera(e.currentTarget.value)}
+        >
+          {#if !cameras.length}<option value="">{t('noCameras')}</option>{/if}
+          {#each cameras as c, i (c.deviceId)}<option value={c.deviceId}>{c.label || `Camera ${i + 1}`}</option
+            >{/each}
+        </select>
+      </label>
+    {/if}
+
     <Group title={t('render')} bind:open={settings.groups.render}>
       <Slider label={t('columns')} bind:value={settings.columns} min={40} max={400} onchange={persist} />
       <Slider
@@ -139,15 +161,6 @@
     </Group>
 
     <Group title={t('output')} bind:open={settings.groups.output}>
-      {#if settings.source === 'camera' && cameras.length > 1}
-        <label class="field">
-          <span>{t('device')}</span>
-          <select bind:value={settings.cameraId} onchange={persist}>
-            {#each cameras as c, i (c.deviceId)}<option value={c.deviceId}>{c.label || `Camera ${i + 1}`}</option
-              >{/each}
-          </select>
-        </label>
-      {/if}
       <Toggle label={t('recMic')} bind:checked={settings.recMic} onchange={persist} />
       <small class="hint">{t('recMicHint')}</small>
       <div class="btns">
@@ -249,6 +262,17 @@
   }
   .field select option {
     background: var(--panel);
+  }
+  .field select:disabled {
+    opacity: 0.55;
+  }
+  .input {
+    padding: 12px 14px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .input .display {
+    letter-spacing: 2px;
+    font-size: 11px;
   }
   small {
     color: var(--text-faint);
