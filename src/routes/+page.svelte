@@ -100,22 +100,38 @@
   }
 
   let camRun = 0; // a newer start or stop makes an older start give up
+  // A camera the permission probe could open while the default one was busy.
+  // Kept across restarts so the automatic pick sticks with it.
+  let opened = '';
 
   async function startCamera(deviceId: string) {
     stopCamera();
     const run = camRun;
     try {
       let list = await listCameras();
-      // Labels stay empty until camera access is granted: open one camera briefly
-      // (skipping any that is busy), then list again.
-      if (list.length && list.every((c) => !c.label)) {
-        for (const c of list) {
-          try {
-            const probe = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: c.deviceId } } });
-            probe.getTracks().forEach((tr) => tr.stop());
-            break;
-          } catch {
-            /* busy or refused: try the next one */
+      // Before camera access is granted, browsers hide labels and ids (at most one
+      // placeholder with deviceId ''), or list no cameras at all. Ask for any
+      // camera first so the permission prompt shows, then list again.
+      if (list.every((c) => !c.label)) {
+        try {
+          const probe = await navigator.mediaDevices.getUserMedia({ video: true });
+          probe.getTracks().forEach((tr) => tr.stop());
+        } catch (e) {
+          const name = (e as DOMException)?.name;
+          // refused, or really no camera: nothing else will work either
+          if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'NotFoundError') throw e;
+          // the default camera is busy: try the others one by one, and use the
+          // first one that opens
+          for (const c of list) {
+            if (!c.deviceId) continue;
+            try {
+              const p = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: c.deviceId } } });
+              p.getTracks().forEach((tr) => tr.stop());
+              opened = c.deviceId;
+              break;
+            } catch {
+              /* busy or refused: try the next one */
+            }
           }
         }
         list = await listCameras();
@@ -125,7 +141,9 @@
       if (!list.length) throw new DOMException('', 'NotFoundError');
 
       const manual = settings.cameraManual && list.some((c) => c.deviceId === deviceId);
-      const id = manual ? deviceId : (list.find((c) => !VIRTUAL_CAMERA.test(c.label)) ?? list[0]).deviceId;
+      const auto =
+        list.find((c) => c.deviceId === opened) ?? list.find((c) => !VIRTUAL_CAMERA.test(c.label)) ?? list[0];
+      const id = manual ? deviceId : auto.deviceId;
       if (!manual) settings.cameraManual = false;
       if (id !== settings.cameraId) {
         settings.cameraId = id; // the effect above starts the camera again with this id
@@ -134,7 +152,8 @@
       }
 
       const s = await navigator.mediaDevices.getUserMedia({
-        video: { deviceId: { exact: id }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
+        // an empty id (labels still hidden) would fail as an exact constraint
+        video: { ...(id ? { deviceId: { exact: id } } : {}), width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
         audio: false
       });
       if (run !== camRun) {
